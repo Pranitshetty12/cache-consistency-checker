@@ -15,6 +15,7 @@ import (
 
 	"github.com/Pranitshetty12/cache-consistency-checker/internal/checker"
 	"github.com/Pranitshetty12/cache-consistency-checker/internal/engine"
+	"github.com/Pranitshetty12/cache-consistency-checker/internal/eval"
 	"github.com/Pranitshetty12/cache-consistency-checker/internal/report"
 	"github.com/Pranitshetty12/cache-consistency-checker/internal/scenario"
 	"github.com/Pranitshetty12/cache-consistency-checker/internal/search"
@@ -27,6 +28,9 @@ const usage = `ccc finds cache timing bugs, shrinks them and replays them.
   ccc shrink -trace FILE -out FILE  -- APP [ARGS]   make a saved schedule smaller
   ccc report -in FILE [-format text|markdown|json]  print a saved report
   ccc stress -scenario FILE [flags] -- APP [ARGS]   plain concurrent baseline, no control
+  ccc serve  [-listen 127.0.0.1:8700] [-data DIR]   dashboard over the bundled corpus
+  ccc eval   -set dev|heldout -out FILE [flags]     measure and write raw records
+  ccc tables -out FILE RAW...                       turn raw records into tables
 
 APP gets LISTEN_ADDR, PORT, REDIS_ADDR, REDIS_URL and DATABASE_URL and nothing else.
 Servers come from CCC_PG_URL and CCC_REDIS_ADDR; the defaults match compose.yaml.
@@ -90,6 +94,16 @@ func run(ctx context.Context, args []string) (int, error) {
 		in       = fs.String("in", "", "report file")
 		format   = fs.String("format", "text", "text, markdown or json")
 		times    = fs.Int("times", 1, "how often to replay")
+
+		listen      = fs.String("listen", "127.0.0.1:8700", "dashboard address")
+		inContainer = fs.Bool("in-container", false, "allow a non-loopback address; only when the port is published on 127.0.0.1")
+		data        = fs.String("data", "data", "where the dashboard keeps runs")
+		corpusDir   = fs.String("corpus", "corpus", "corpus directory")
+		binary      = fs.String("corpusapp", "bin/corpusapp", "corpus app program")
+		set         = fs.String("set", "dev", "dev or heldout")
+		shard       = fs.String("shard", "0/1", "which part of the evaluation to run")
+		reps        = fs.Int("reps", 20, "repetitions with different seeds")
+		shrinkReps  = fs.Int("shrink-reps", 5, "repetitions that also measure shrinking")
 	)
 	if err := fs.Parse(args[1:]); err != nil {
 		return 2, usageError{err}
@@ -180,6 +194,13 @@ func run(ctx context.Context, args []string) (int, error) {
 			return 2, usageError{fmt.Errorf("unknown format %q", *format)}
 		}
 		return rep.Verdict.ExitCode(), nil
+	case "serve":
+		return serve(ctx, *listen, *inContainer, *data, *corpusDir, *binary, config(nil, true, *mem))
+	case "eval":
+		return evaluate(ctx, *set, *outFile, *shard, eval.Options{Dir: *corpusDir, Binary: *binary, Reps: *reps, MaxRuns: *runs, MaxTime: *limit,
+			Depth: *depth, Replays: *confirm, ShrinkReps: *shrinkReps, ShrinkRuns: *shrink, Engine: config(nil, true, *mem)})
+	case "tables":
+		return tables(*outFile, app)
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 		return 0, nil

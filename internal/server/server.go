@@ -179,7 +179,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/runs/{id}/shrink", s.shrink)
 	mux.HandleFunc("GET /api/runs/{id}/trace", s.trace)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { http.Error(w, `{"error":"not found"}`, 404) })
-	mux.HandleFunc("GET /", s.static)
+	mux.HandleFunc("/", s.static)
 	return guard(mux)
 }
 
@@ -217,6 +217,10 @@ func guard(next http.Handler) http.Handler {
 }
 
 func (s *Server) static(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 	name := strings.TrimPrefix(r.URL.Path, "/")
 	if name == "" {
 		name = "index.html"
