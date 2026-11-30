@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { show, type Step, type Trace } from './api'
+import { cap, show, type Step, type Trace } from './api'
 
 const labels: Record<string, string> = {
   start: 'starts',
@@ -181,10 +181,10 @@ export function Timeline({ trace }: { trace: Trace }) {
             </tbody>
           </table>
         </div>
-        <div className="space-y-3 lg:sticky lg:top-4 lg:self-start" aria-live="polite">
+        <div className="order-first space-y-3 lg:order-none lg:sticky lg:top-4 lg:self-start" aria-live="polite">
           {at === blamedStep && (
             <p className="rounded-lg bg-bad-bg p-3 text-sm text-bad" data-testid="broken-here">
-              <strong className="font-semibold">The rule breaks here.</strong> {trace.violation.reason}.
+              <strong className="font-semibold">The rule breaks here.</strong> {cap(trace.violation.reason)}.
             </p>
           )}
           <State title="Redis" hint={`after event ${step.n}`} rows={cacheRows(step)} before={new Map(cacheRows(prev))} />

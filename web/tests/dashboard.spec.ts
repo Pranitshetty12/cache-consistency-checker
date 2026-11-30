@@ -107,7 +107,7 @@ test('a finding can be shrunk later', async ({ page }) => {
 test('the fixed version reports none found within the budget', async ({ page }) => {
   await start(page, 'fixed', 'random', { runs: 60 })
   await expect(result(page).getByText('None found', { exact: true })).toBeVisible({ timeout: 90_000 })
-  await expect(result(page)).toContainText('none found within this budget')
+  await expect(result(page)).toContainText('None found within this budget')
   await expect(result(page).getByRole('img')).toBeVisible()
   await page.screenshot({ path: `${shots}/run-none-found.png`, fullPage: true })
 })
@@ -163,6 +163,7 @@ test('findings list and not found page', async ({ page }) => {
   for (const p of ['/', '/findings']) {
     await page.goto(p)
     await noSideScroll(page)
+    await accessible(page)
   }
   await page.screenshot({ path: `${shots}/findings-mobile.png`, fullPage: true })
 })

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { active, api, usePoll, type Scenario, type Summary } from './api'
+import { active, api, cap, usePoll, type Scenario, type Summary } from './api'
 import { RunPage } from './RunPage'
 
 export function navigate(to: string) {
@@ -183,9 +183,9 @@ function RunTable({ runs }: { runs: Summary[] }) {
                   {r.title}
                 </Link>
               </th>
-              <td className="px-3 py-2">{r.variant}</td>
+              <td className="px-3 py-2">{cap(r.variant)}</td>
               <td className="px-3 py-2">
-                {r.strategy}, seed {r.seed}
+                {cap(r.strategy)}, seed {r.seed}
               </td>
               <td className="px-3 py-2">
                 <Badge verdict={active(r) ? r.status : (r.verdict ?? r.status)} />
@@ -272,7 +272,7 @@ function Findings() {
                 {r.steps_after ? `, shrunk from ${r.steps_before} to ${r.steps_after} events` : ''}
               </span>
             </div>
-            <p className="mt-2">{r.reason}</p>
+            <p className="mt-2">{cap(r.reason ?? '')}.</p>
           </li>
         ))}
       </ul>

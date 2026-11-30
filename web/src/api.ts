@@ -210,3 +210,5 @@ export function switches(t: Trace): number {
   }
   return n
 }
+
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
