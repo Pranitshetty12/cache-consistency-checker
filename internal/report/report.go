@@ -161,7 +161,7 @@ type Report struct {
 	Finding   *Finding           `json:"finding,omitempty"`
 }
 
-var secretRE = regexp.MustCompile(`(?i)\b(password|passwd|pwd|secret|token|api[_-]?key|authorization|bearer)\b(["']?\s*[:=,]?\s*["']?)([^\s"',}\]]{3,})`)
+var secretRE = regexp.MustCompile(`(?i)\b(authorization["'\s:=]+(?:bearer|basic)|password|passwd|pwd|secret|token|api[_-]?key|authorization|bearer)\b(["']?\s*[:=,]?\s*["']?)([^\s"',}\]]{3,})`)
 
 // Redact hides values that look like secrets.
 func Redact(s string) string { return secretRE.ReplaceAllString(s, "$1$2[redacted]") }
