@@ -1,0 +1,9 @@
+.git
+bin
+out
+data
+web/node_modules
+web/dist
+web/test-results
+eval
+docs

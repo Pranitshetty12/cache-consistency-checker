@@ -40,6 +40,26 @@ jobs:
           go test -run '^$' -fuzz FuzzReadValue -fuzztime 10s ./internal/resp
           go test -run '^$' -fuzz FuzzMessages -fuzztime 10s ./internal/pgwire
           go test -run '^$' -fuzz FuzzAnalyze -fuzztime 10s ./internal/sqlinfo
+  dashboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Start everything with the documented command
+        run: docker compose up --build -d --wait --wait-timeout 600
+      - name: Every published port is on loopback
+        run: test -z "$(docker compose ps --format '{{.Ports}}' | tr ',' '
+' | grep -- '->' | grep -v '127.0.0.1')"
+      - name: Browser tests
+        working-directory: web
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: dashboard, path: web/test-results, retention-days: 5 }
+      - if: failure()
+        run: docker compose logs --tail 40 app
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

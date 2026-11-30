@@ -196,6 +196,8 @@ func run(ctx context.Context, args []string) (int, error) {
 		return rep.Verdict.ExitCode(), nil
 	case "serve":
 		return serve(ctx, *listen, *inContainer, *data, *corpusDir, *binary, config(nil, true, *mem))
+	case "health":
+		return health("http://" + *listen + "/api/health")
 	case "eval":
 		return evaluate(ctx, *set, *outFile, *shard, eval.Options{Dir: *corpusDir, Binary: *binary, Reps: *reps, MaxRuns: *runs, MaxTime: *limit,
 			Depth: *depth, Replays: *confirm, ShrinkReps: *shrinkReps, ShrinkRuns: *shrink, Engine: config(nil, true, *mem)})

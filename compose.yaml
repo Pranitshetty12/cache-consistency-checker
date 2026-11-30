@@ -26,3 +26,27 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s
       retries: 30
+  app:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      CCC_PG_URL: postgres://ccc:ccc-local-only@postgres:5432/ccc?sslmode=disable
+      CCC_REDIS_ADDR: redis:6379
+    # Inside the container it listens on every address; the port is published on loopback only.
+    command: ["serve", "-listen", "0.0.0.0:8700", "-in-container", "-data", "/data", "-corpus", "/app/corpus", "-corpusapp", "/app/corpusapp"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    volumes: ["runs:/data"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 256
+    ports: ["127.0.0.1:8700:8700"]
+    healthcheck:
+      test: ["CMD", "/app/ccc", "health", "-listen", "127.0.0.1:8700"]
+      interval: 3s
+      retries: 20
+volumes:
+  runs:
