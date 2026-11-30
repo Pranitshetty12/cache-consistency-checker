@@ -1,0 +1,47 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env: { POSTGRES_USER: ccc, POSTGRES_PASSWORD: ccc-local-only, POSTGRES_DB: ccc }
+        ports: ["127.0.0.1:55432:5432"]
+        options: --health-cmd "pg_isready -U ccc" --health-interval 2s --health-retries 30
+      redis:
+        image: redis:8.8.4-alpine
+        ports: ["127.0.0.1:56379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 30
+    env:
+      CCC_TEST_PG: 127.0.0.1:55432
+      CCC_TEST_REDIS: 127.0.0.1:56379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: Format and vet
+        run: test -z "$(gofmt -l .)" && go vet ./...
+      - name: Tests with the race detector
+        run: go test -race -timeout 10m ./...
+      - name: Fuzz the parsers briefly
+        run: |
+          go test -run '^$' -fuzz FuzzReadValue -fuzztime 10s ./internal/resp
+          go test -run '^$' -fuzz FuzzMessages -fuzztime 10s ./internal/pgwire
+          go test -run '^$' -fuzz FuzzAnalyze -fuzztime 10s ./internal/sqlinfo
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.0 git --no-banner --redact /repo

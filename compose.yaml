@@ -1,0 +1,28 @@
+# One command: docker compose up --build
+# Every port is published on 127.0.0.1 only.
+name: ccc
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: ccc
+      POSTGRES_PASSWORD: ccc-local-only
+      POSTGRES_DB: ccc
+    # Data is thrown away, so durability is off for speed.
+    command: ["-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "shared_buffers=32MB", "-c", "max_connections=60", "-c", "autovacuum=off"]
+    tmpfs: ["/var/lib/postgresql/data:size=384m"]
+    mem_limit: 384m
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ccc", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 30
+  redis:
+    image: redis:8.8.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb"]
+    mem_limit: 128m
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
