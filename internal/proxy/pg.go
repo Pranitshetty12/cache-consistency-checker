@@ -336,7 +336,14 @@ func (c *pgConn) one(u unit) bool {
 		return c.write(out)
 	}
 	op := c.op(b)
-	ok := c.run(c.p, op, exec2(exec, c, b))
+	ok := c.run(c.p, op, exec2(func() (Reply, error) {
+		if op.Probe != "" {
+			if err := c.probe(op); err != nil {
+				return Reply{}, err
+			}
+		}
+		return exec()
+	}, c, b))
 	return ok && c.write(out)
 }
 
@@ -391,6 +398,38 @@ func (c *pgConn) op(b *pgBound) *Op {
 func (c *pgConn) write(b []byte) bool {
 	_, err := c.p.client.Write(b)
 	return err == nil
+}
+
+// probe reads values inside the app's transaction. A failed transaction yields no values.
+func (c *pgConn) probe(op *Op) error {
+	if _, err := c.p.server.Write(pgwire.Message{Type: 'Q', Body: append([]byte(op.Probe), 0)}.Encode()); err != nil {
+		return err
+	}
+	for {
+		m, err := pgwire.ReadMessage(c.sr)
+		if err != nil {
+			return eof(err)
+		}
+		switch m.Type {
+		case 'D':
+			cols, err := pgwire.Columns(m.Body)
+			if err != nil {
+				return err
+			}
+			for _, b := range cols {
+				var v *string
+				if b != nil {
+					s := string(b)
+					v = &s
+				}
+				op.Probed = append(op.Probed, v)
+			}
+		case 'E':
+			op.Probed = nil
+		case 'Z':
+			return nil
+		}
+	}
 }
 
 // exchange sends the unit and collects the reply up to ReadyForQuery.

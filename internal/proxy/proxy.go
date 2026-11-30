@@ -42,6 +42,10 @@ type Op struct {
 	InTx       bool // the Postgres connection was inside a transaction before this
 	PID        int  // Postgres backend
 	Nondet     string
+	// Probe may be set by the gate on a commit: it runs inside the transaction just before the
+	// commit and its single row is stored in Probed, by column position.
+	Probe  string
+	Probed []*string
 	// Gone is closed if the client disconnects while the operation is waiting.
 	Gone <-chan struct{}
 }
@@ -154,6 +158,9 @@ func (b *base) start(kind, listen string, handle func(*pair)) error {
 	}()
 	return nil
 }
+
+// Running reports whether the proxy was started.
+func (b *base) Running() bool { return b.ln != nil }
 
 // Addr is the listening address.
 func (b *base) Addr() string { return b.ln.Addr().String() }
