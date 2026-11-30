@@ -3,7 +3,7 @@ name: eval
 on:
   workflow_dispatch:
     inputs:
-      set: { description: dev or heldout, default: dev }
+      set: { description: "dev, heldout or library", default: dev }
       runs: { description: Run budget, default: "100" }
       time: { description: Time budget, default: 2s }
       reps: { description: Repetitions, default: "20" }
@@ -39,10 +39,11 @@ jobs:
         if: matrix.shard == 1 && inputs.set == 'dev'
         run: bash scripts/corpus.sh 400 | tee corpus.txt
       - name: Real library
-        if: matrix.shard == 2 && inputs.set == 'dev'
+        if: matrix.shard == 2 && inputs.set == 'library'
         run: |
           bin/ccc check -scenario corpus/scenarios/go_redis_cache.yaml -runs 400 -json library.json -- bin/corpusapp -app go_redis_cache | tee library.txt || true
       - name: Measure
+        if: inputs.set != 'library'
         env: { SET: "${{ inputs.set }}", RUNS: "${{ inputs.runs }}", TIME: "${{ inputs.time }}", REPS: "${{ inputs.reps }}" }
         run: bin/ccc eval -set "$SET" -shard ${{ matrix.shard }}/4 -runs "$RUNS" -time "$TIME" -reps "$REPS" -out "$SET-${{ matrix.shard }}.jsonl"
       - uses: actions/upload-artifact@v4
