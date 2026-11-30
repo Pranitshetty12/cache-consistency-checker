@@ -40,6 +40,13 @@ jobs:
           go test -run '^$' -fuzz FuzzReadValue -fuzztime 10s ./internal/resp
           go test -run '^$' -fuzz FuzzMessages -fuzztime 10s ./internal/pgwire
           go test -run '^$' -fuzz FuzzAnalyze -fuzztime 10s ./internal/sqlinfo
+      - name: Tables match the raw records
+        run: |
+          bash scripts/tables.sh
+          git diff --exit-code docs/EVALUATION_TABLES.md && test -s docs/EVALUATION_TABLES.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: tables, path: docs/EVALUATION_TABLES.md, retention-days: 5 }
   dashboard:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

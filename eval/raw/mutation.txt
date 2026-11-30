@@ -1,0 +1,7 @@
+caught   converges ignores a stale cache (TestRules)
+caught   read your writes accepts any version (TestRules)
+caught   valid values accepts values from the future (TestRules)
+caught   pruning treats a write and a read as independent (TestDependentIsConservative)
+caught   replay does not compare replies (TestFindShrinkReplayAndFixed)
+caught   unsupported Redis commands are forwarded (TestRedisUnsupportedIsNeverForwarded)
+6 of 6 mutations caught

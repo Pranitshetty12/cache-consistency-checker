@@ -1,0 +1,49 @@
+ok       random      stale_fill               buggy  exit 1  11 schedules run, 0 pruned, 11 distinct, 1.8 s shrunk from 11 to 7 events and from 4 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       random      stale_fill               fixed  exit 0  400 schedules run, 0 pruned, 388 distinct, 4.4 s 
+ok       random      delete_before_commit     buggy  exit 1  1 schedules run, 0 pruned, 1 distinct, 1.6 s shrunk from 14 to 9 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       random      delete_before_commit     fixed  exit 0  400 schedules run, 0 pruned, 217 distinct, 4.7 s 
+ok       random      crash_invalidation       buggy  exit 1  4 schedules run, 0 pruned, 4 distinct, 1.3 s shrunk from 6 to 3 events and from 3 to 1 requests (1-minimal), replayed 3 of 3 times 
+ok       random      crash_invalidation       fixed  exit 0  400 schedules run, 0 pruned, 143 distinct, 7.9 s 
+ok       random      partial_multi_key        buggy  exit 1  14 schedules run, 0 pruned, 12 distinct, 1.6 s shrunk from 13 to 8 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       random      partial_multi_key        fixed  exit 0  400 schedules run, 0 pruned, 110 distinct, 3.4 s 
+ok       random      write_through_overwrite  buggy  exit 1  1 schedules run, 0 pruned, 1 distinct, 1.5 s shrunk from 10 to 6 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       random      write_through_overwrite  fixed  exit 0  400 schedules run, 0 pruned, 220 distinct, 3.0 s 
+ok       random      expired_lock             buggy  exit 1  10 schedules run, 0 pruned, 10 distinct, 1.8 s shrunk from 18 to 12 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       random      expired_lock             fixed  exit 0  400 schedules run, 0 pruned, 281 distinct, 3.7 s 
+ok       random      negative_caching         buggy  exit 1  14 schedules run, 0 pruned, 14 distinct, 1.5 s shrunk from 9 to 7 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       random      negative_caching         fixed  exit 0  400 schedules run, 0 pruned, 194 distinct, 3.1 s 
+ok       random      delayed_double_delete    buggy  exit 1  29 schedules run, 0 pruned, 27 distinct, 2.4 s shrunk from 13 to 7 events and from 4 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       random      delayed_double_delete    fixed  exit 0  400 schedules run, 0 pruned, 317 distinct, 3.6 s 
+ok       pct         stale_fill               buggy  exit 1  16 schedules run, 0 pruned, 16 distinct, 1.4 s shrunk from 13 to 7 events and from 4 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       pct         stale_fill               fixed  exit 0  400 schedules run, 0 pruned, 211 distinct, 3.4 s 
+ok       pct         delete_before_commit     buggy  exit 1  3 schedules run, 0 pruned, 3 distinct, 1.4 s shrunk from 14 to 9 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       pct         delete_before_commit     fixed  exit 0  400 schedules run, 0 pruned, 107 distinct, 3.2 s 
+ok       pct         crash_invalidation       buggy  exit 1  4 schedules run, 0 pruned, 4 distinct, 1.2 s shrunk from 6 to 3 events and from 3 to 1 requests (1-minimal), replayed 3 of 3 times 
+ok       pct         crash_invalidation       fixed  exit 0  400 schedules run, 0 pruned, 148 distinct, 8.3 s 
+ok       pct         partial_multi_key        buggy  exit 1  108 schedules run, 0 pruned, 42 distinct, 2.0 s shrunk from 13 to 8 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       pct         partial_multi_key        fixed  exit 0  400 schedules run, 0 pruned, 83 distinct, 3.3 s 
+ok       pct         write_through_overwrite  buggy  exit 1  6 schedules run, 0 pruned, 6 distinct, 1.4 s shrunk from 10 to 6 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       pct         write_through_overwrite  fixed  exit 0  400 schedules run, 0 pruned, 84 distinct, 2.8 s 
+ok       pct         expired_lock             buggy  exit 1  28 schedules run, 0 pruned, 23 distinct, 1.6 s shrunk from 16 to 12 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       pct         expired_lock             fixed  exit 0  400 schedules run, 0 pruned, 206 distinct, 3.9 s 
+ok       pct         negative_caching         buggy  exit 1  1 schedules run, 0 pruned, 1 distinct, 1.4 s shrunk from 9 to 7 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       pct         negative_caching         fixed  exit 0  400 schedules run, 0 pruned, 105 distinct, 3.1 s 
+ok       pct         delayed_double_delete    buggy  exit 1  1 schedules run, 0 pruned, 1 distinct, 1.4 s shrunk from 11 to 7 events and from 4 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       pct         delayed_double_delete    fixed  exit 0  400 schedules run, 0 pruned, 141 distinct, 3.4 s 
+ok       exhaustive  stale_fill               buggy  exit 1  233 schedules run, 110 pruned, 233 distinct, 3.7 s shrunk from 13 to 7 events and from 4 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       exhaustive  stale_fill               fixed  exit 0  287 schedules run, 113 pruned, 287 distinct, 3.8 s 
+ok       exhaustive  delete_before_commit     buggy  exit 1  2 schedules run, 0 pruned, 2 distinct, 1.6 s shrunk from 14 to 9 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       exhaustive  delete_before_commit     fixed  exit 0  334 schedules run, 66 pruned, 334 distinct, 3.3 s 
+ok       exhaustive  crash_invalidation       buggy  exit 1  6 schedules run, 0 pruned, 6 distinct, 1.2 s shrunk from 7 to 3 events and from 3 to 1 requests (1-minimal), replayed 3 of 3 times 
+ok       exhaustive  crash_invalidation       fixed  exit 0  396 schedules run, 4 pruned, 396 distinct, 11.2 s 
+ok       exhaustive  partial_multi_key        buggy  exit 1  4 schedules run, 0 pruned, 4 distinct, 1.5 s shrunk from 13 to 8 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       exhaustive  partial_multi_key        fixed  exit 0  184 schedules run, 216 pruned, 184 distinct, 3.3 s 
+ok       exhaustive  write_through_overwrite  buggy  exit 1  14 schedules run, 0 pruned, 14 distinct, 1.5 s shrunk from 10 to 6 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       exhaustive  write_through_overwrite  fixed  exit 0  383 schedules run, 17 pruned, 383 distinct, 3.0 s 
+ok       exhaustive  expired_lock             buggy  exit 1  39 schedules run, 48 pruned, 39 distinct, 2.3 s shrunk from 16 to 12 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       exhaustive  expired_lock             fixed  exit 0  193 schedules run, 207 pruned, 193 distinct, 3.9 s 
+ok       exhaustive  negative_caching         buggy  exit 1  36 schedules run, 12 pruned, 36 distinct, 1.8 s shrunk from 11 to 7 events and from 3 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       exhaustive  negative_caching         fixed  exit 0  331 schedules run, 69 pruned, 331 distinct, 3.2 s 
+ok       exhaustive  delayed_double_delete    buggy  exit 1  85 schedules run, 25 pruned, 85 distinct, 2.1 s shrunk from 13 to 7 events and from 4 to 2 requests (1-minimal), replayed 3 of 3 times 
+ok       exhaustive  delayed_double_delete    fixed  exit 0  336 schedules run, 64 pruned, 336 distinct, 3.7 s 
+0 mismatches
