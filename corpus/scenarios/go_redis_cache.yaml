@@ -1,0 +1,14 @@
+version: 1
+name: go_redis_cache
+description: The real library go-redis/cache v9, used as its README shows.
+# The library keeps concurrent loads in memory (singleflight), so nothing is pruned.
+shared_memory: true
+schema: ["create table items (id int primary key, value text not null)"]
+seed: ["insert into items (id, value) values (1, 'old')"]
+objects:
+  - {name: item1, sql: "select value from items where id = 1", cache: {key: "item:1"}}
+requests:
+  - {id: r1, client: r1, method: GET, path: /items/1, read: {object: item1, field: value}}
+  - {id: w1, client: w1, method: PUT, path: /items/1, body: '{"value":"new"}', write: {object: item1, value: "new"}}
+  - {id: r2, client: r2, method: GET, path: /items/1, read: {object: item1, field: value}}
+rules: [{name: converges}, {name: valid_values}]
