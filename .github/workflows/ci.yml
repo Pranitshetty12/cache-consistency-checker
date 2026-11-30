@@ -51,9 +51,8 @@ jobs:
         run: docker compose up --build -d --wait --wait-timeout 600
       - name: Every published port is on loopback
         run: |
-          docker compose ps --format '{{.Ports}}' | tr ',' '
-' | grep -- '->' > ports.txt
-          cat ports.txt; ! grep -v '127.0.0.1' ports.txt
+          docker compose ps --format json | grep -o '"URL":"[^"]*"' | tee ips.txt; test -s ips.txt
+          ! grep -vE '"URL":"(127.0.0.1)?"' ips.txt
       - name: Browser tests
         working-directory: web
         run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npx playwright test
