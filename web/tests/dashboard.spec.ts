@@ -96,6 +96,20 @@ test('a check finds the bug, shrinks it and replays it', async ({ page }) => {
   await page.screenshot({ path: `${shots}/run-mobile.png`, fullPage: true })
 })
 
+test('frames for the README', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 760 })
+  await start(page, 'buggy', 'random')
+  await expect(result(page).getByText('Violation', { exact: true })).toBeVisible({ timeout: 90_000 })
+  const timeline = page.getByRole('heading', { name: 'Timeline' })
+  await page.getByRole('button', { name: 'First' }).click()
+  await timeline.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 16))
+  const total = Number((await page.getByTestId('position').innerText()).split(' of ')[1])
+  for (let i = 1; i <= total; i++) {
+    await page.screenshot({ path: `${shots}/frame-${i}.png` })
+    if (i < total) await page.getByRole('button', { name: 'Next' }).click()
+  }
+})
+
 test('a finding can be shrunk later', async ({ page }) => {
   await start(page, 'buggy', 'pct', { shrink: false })
   await expect(result(page).getByText('Violation', { exact: true })).toBeVisible({ timeout: 90_000 })

@@ -257,9 +257,9 @@ function Findings() {
       </div>
       {error && <ErrorBox text={error} />}
       {runs && found.length === 0 && <p className="card p-6 text-muted">No findings. A run that finds nothing only says “none found within this budget”.</p>}
-      <ul className="space-y-3">
+      <ul className={found.length > 0 ? 'card divide-y divide-line' : ''}>
         {found.map((r) => (
-          <li key={r.id} className="card p-5">
+          <li key={r.id} className="p-5">
             <div className="flex flex-wrap items-center gap-3">
               <Badge verdict={r.verdict ?? r.status} />
               <h2 className="font-semibold">

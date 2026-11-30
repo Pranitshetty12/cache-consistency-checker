@@ -369,3 +369,9 @@ func statusOf(err error) (Status, string) {
 
 // ProxyAddrs returns the Postgres and Redis proxy addresses.
 func (e *Engine) ProxyAddrs() (pg, rd string) { return e.pp.Addr(), e.rp.Addr() }
+
+// CloseProxies stops both proxies at once. Tests use it to simulate a proxy crash.
+func (e *Engine) CloseProxies() {
+	e.pp.Close()
+	e.rp.Close()
+}

@@ -83,8 +83,16 @@ func (g group) found() (k int) {
 }
 
 func (g group) rate() string {
-	k, n := g.found(), len(g.recs)
+	k, n := g.found(), 0
+	for _, r := range g.recs { // a run that ended in an error is neither a hit nor a miss
+		if r.Problem == "" || r.Found {
+			n++
+		}
+	}
 	lo, hi := Wilson(k, n)
+	if bad := len(g.recs) - n; bad > 0 {
+		return fmt.Sprintf("%d/%d (%.0f%%, CI %.0f to %.0f), %d errored", k, n, 100*float64(k)/float64(max(1, n)), 100*lo, 100*hi, bad)
+	}
 	return fmt.Sprintf("%d/%d (%.0f%%, CI %.0f to %.0f)", k, n, 100*float64(k)/float64(max(1, n)), 100*lo, 100*hi)
 }
 
@@ -115,7 +123,7 @@ func Tables(recs []Record) string {
 	var b strings.Builder
 	p := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
 	for _, set := range []string{"dev", "heldout"} {
-		title := "Development apps (the search was tuned while looking at these)"
+		title := "Development apps (seen during development)"
 		if set == "heldout" {
 			title = "Held-out apps (never run before the evaluation)"
 		}
@@ -223,7 +231,7 @@ func replayTable(p func(string, ...any), all group) {
 
 func speedTable(p func(string, ...any), recs []Record) {
 	p("## Speed, memory and proxy overhead\n")
-	p("Schedules per second, from time-budget searches of fixed versions:\n")
+	p("Schedules per second, from time-budget searches of fixed versions. Pruned schedules run to the end and are counted:\n")
 	p("| Strategy | Median (minimum to maximum) |")
 	p("|---|---|")
 	for _, s := range Strategies {

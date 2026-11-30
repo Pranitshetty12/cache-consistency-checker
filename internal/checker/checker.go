@@ -47,7 +47,7 @@ func (o Options) Defaults() Options {
 	if o.Depth == 0 {
 		o.Depth = 3
 	}
-	if o.Confirm == 0 {
+	if o.Confirm < 1 { // zero replays would confirm anything
 		o.Confirm = 5
 	}
 	return o
@@ -302,9 +302,9 @@ func ReplayOnce(ctx context.Context, e *engine.Engine, t *report.Trace) (report.
 		return report.Diverged, res.Detail
 	case engine.OK, engine.Violated:
 	case engine.NotControlled:
-		return report.NotControlled, res.Detail
+		return report.NotControlled, report.Redact(res.Detail)
 	case engine.Unsupported:
-		return report.Unsupported, res.Detail
+		return report.Unsupported, report.Redact(res.Detail)
 	default:
 		return report.Error, report.Redact(res.Detail)
 	}

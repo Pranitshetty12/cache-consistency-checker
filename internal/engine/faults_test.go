@@ -104,6 +104,10 @@ func childApp() {
 		t.Exec(ctx, "update items set value='gone' where id=1")
 		t.Rollback(ctx)
 	})
+	http.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
+		_, err := db.Exec(ctx, "select pg_sleep(0.6)")
+		check(w, err)
+	})
 	http.HandleFunc("/fk", func(w http.ResponseWriter, r *http.Request) {
 		err := pgx.BeginFunc(ctx, db, func(t pgx.Tx) error { _, err := t.Exec(ctx, "insert into items values (1,'dup')"); return err })
 		if err == nil {
@@ -332,6 +336,33 @@ func TestCrashAndRestart(t *testing.T) {
 	}
 	if e.Restarts != 2 {
 		t.Fatal("restarts", e.Restarts)
+	}
+}
+
+// A slow statement is not a blocked one, however long it takes.
+func TestSlowReplyIsNotBlocking(t *testing.T) {
+	e := child(t, "", "a /slow", "b /set?v=v0")
+	res := run(e, "start a#0", "op a#1")
+	want(t, res, engine.OK, "")
+	if s := res.Steps[1]; s.Note != "" || !slices.Equal(s.Ended, []string{"a"}) {
+		t.Fatalf("%+v", s)
+	}
+}
+
+// Losing a proxy in the middle of a run must never look like a pass.
+func TestProxyCrashIsAnError(t *testing.T) {
+	for _, after := range []int{1, 2} {
+		e := child(t, "", "a /tx?v=a", "b /set?v=v0")
+		plain, n := script("start a#0"), 0
+		res := e.Run(context.Background(), func(ev []engine.Event, p *engine.Step) (int, error) {
+			if n++; n == after+1 {
+				e.CloseProxies()
+			}
+			return plain(ev, p)
+		})
+		if res.Status == engine.OK || res.Status == engine.Violated {
+			t.Fatalf("after %d events: %s", after, res.Status)
+		}
 	}
 }
 

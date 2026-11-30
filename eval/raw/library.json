@@ -1,0 +1,850 @@
+{
+  "format": 1,
+  "created": "2026-11-30T11:35:28Z",
+  "verdict": "VIOLATION",
+  "meaning": "a rule was broken and the schedule replayed",
+  "scenario": {
+    "version": 1,
+    "name": "go_redis_cache",
+    "description": "The real library go-redis/cache v9, used as its README shows.",
+    "shared_memory": true,
+    "schema": [
+      "create table items (id int primary key, value text not null)"
+    ],
+    "seed": [
+      "insert into items (id, value) values (1, 'old')"
+    ],
+    "cache_seed": null,
+    "objects": [
+      {
+        "name": "item1",
+        "sql": "select value from items where id = 1",
+        "cache": {
+          "key": "item:1",
+          "format": "raw",
+          "field": "",
+          "null": ""
+        }
+      }
+    ],
+    "requests": [
+      {
+        "id": "r1",
+        "client": "r1",
+        "method": "GET",
+        "path": "/items/1",
+        "body": "",
+        "after": null,
+        "read": {
+          "object": "item1",
+          "field": "value"
+        }
+      },
+      {
+        "id": "w1",
+        "client": "w1",
+        "method": "PUT",
+        "path": "/items/1",
+        "body": "{\"value\":\"new\"}",
+        "after": null,
+        "write": {
+          "object": "item1",
+          "value": "new"
+        }
+      },
+      {
+        "id": "r2",
+        "client": "r2",
+        "method": "GET",
+        "path": "/items/1",
+        "body": "",
+        "after": [
+          "r1"
+        ],
+        "read": {
+          "object": "item1",
+          "field": "value"
+        }
+      }
+    ],
+    "rules": [
+      {
+        "name": "converges"
+      },
+      {
+        "name": "valid_values"
+      }
+    ],
+    "faults": {
+      "expiry": 0,
+      "crash": 0,
+      "drop_connection": 0,
+      "late_reply": 0
+    },
+    "limits": {
+      "max_steps": 200,
+      "block_ms": 1000,
+      "run_ms": 15000
+    },
+    "hash": "6146b44bb41b66dc9a7fc6926c97650269fb34c143ee28ca7e9fd4f0d62da66a"
+  },
+  "app": "corpusapp -app go_redis_cache",
+  "strategy": "random",
+  "seed": 1,
+  "max_runs": 400,
+  "max_ms": 0,
+  "runs": 15,
+  "pruned": 0,
+  "distinct": 13,
+  "orders": 33,
+  "exhausted": false,
+  "elapsed_ms": 2306.561,
+  "progress": [
+    {
+      "runs": 1,
+      "distinct": 1,
+      "orders": 21,
+      "elapsed_ns": 35554962,
+      "steps": 11
+    },
+    {
+      "runs": 2,
+      "distinct": 2,
+      "orders": 22,
+      "elapsed_ns": 66174568,
+      "steps": 11
+    },
+    {
+      "runs": 3,
+      "distinct": 3,
+      "orders": 22,
+      "elapsed_ns": 91184311,
+      "steps": 11
+    },
+    {
+      "runs": 4,
+      "distinct": 4,
+      "orders": 22,
+      "elapsed_ns": 120457964,
+      "steps": 11
+    },
+    {
+      "runs": 5,
+      "distinct": 5,
+      "orders": 29,
+      "elapsed_ns": 143130581,
+      "steps": 9
+    },
+    {
+      "runs": 6,
+      "distinct": 6,
+      "orders": 32,
+      "elapsed_ns": 167176584,
+      "steps": 11
+    },
+    {
+      "runs": 7,
+      "distinct": 7,
+      "orders": 32,
+      "elapsed_ns": 192347727,
+      "steps": 9
+    },
+    {
+      "runs": 8,
+      "distinct": 8,
+      "orders": 32,
+      "elapsed_ns": 221249626,
+      "steps": 11
+    },
+    {
+      "runs": 9,
+      "distinct": 9,
+      "orders": 32,
+      "elapsed_ns": 289210579,
+      "steps": 9
+    },
+    {
+      "runs": 10,
+      "distinct": 9,
+      "orders": 32,
+      "elapsed_ns": 330341113,
+      "steps": 11
+    },
+    {
+      "runs": 11,
+      "distinct": 10,
+      "orders": 32,
+      "elapsed_ns": 354940711,
+      "steps": 9
+    },
+    {
+      "runs": 12,
+      "distinct": 10,
+      "orders": 32,
+      "elapsed_ns": 376885159,
+      "steps": 9
+    },
+    {
+      "runs": 13,
+      "distinct": 11,
+      "orders": 32,
+      "elapsed_ns": 403737676,
+      "steps": 9
+    },
+    {
+      "runs": 14,
+      "distinct": 12,
+      "orders": 32,
+      "elapsed_ns": 427784826,
+      "steps": 9
+    },
+    {
+      "runs": 15,
+      "distinct": 13,
+      "orders": 33,
+      "elapsed_ns": 455396187,
+      "steps": 9
+    }
+  ],
+  "finding": {
+    "confirmed": true,
+    "run": 15,
+    "after_ms": 455.397,
+    "original": {
+      "format": 1,
+      "scenario": {
+        "version": 1,
+        "name": "go_redis_cache",
+        "description": "The real library go-redis/cache v9, used as its README shows.",
+        "shared_memory": true,
+        "schema": [
+          "create table items (id int primary key, value text not null)"
+        ],
+        "seed": [
+          "insert into items (id, value) values (1, 'old')"
+        ],
+        "cache_seed": null,
+        "objects": [
+          {
+            "name": "item1",
+            "sql": "select value from items where id = 1",
+            "cache": {
+              "key": "item:1",
+              "format": "raw",
+              "field": "",
+              "null": ""
+            }
+          }
+        ],
+        "requests": [
+          {
+            "id": "r1",
+            "client": "r1",
+            "method": "GET",
+            "path": "/items/1",
+            "body": "",
+            "after": null,
+            "read": {
+              "object": "item1",
+              "field": "value"
+            }
+          },
+          {
+            "id": "w1",
+            "client": "w1",
+            "method": "PUT",
+            "path": "/items/1",
+            "body": "{\"value\":\"new\"}",
+            "after": null,
+            "write": {
+              "object": "item1",
+              "value": "new"
+            }
+          },
+          {
+            "id": "r2",
+            "client": "r2",
+            "method": "GET",
+            "path": "/items/1",
+            "body": "",
+            "after": [
+              "r1"
+            ],
+            "read": {
+              "object": "item1",
+              "field": "value"
+            }
+          }
+        ],
+        "rules": [
+          {
+            "name": "converges"
+          },
+          {
+            "name": "valid_values"
+          }
+        ],
+        "faults": {
+          "expiry": 0,
+          "crash": 0,
+          "drop_connection": 0,
+          "late_reply": 0
+        },
+        "limits": {
+          "max_steps": 200,
+          "block_ms": 1000,
+          "run_ms": 15000
+        },
+        "hash": "6146b44bb41b66dc9a7fc6926c97650269fb34c143ee28ca7e9fd4f0d62da66a"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "event": {
+            "kind": "start",
+            "lane": "r1",
+            "text": "GET /items/1",
+            "foot": {
+              "start": true,
+              "global": true
+            }
+          },
+          "cache": {},
+          "db": {
+            "item1": "old"
+          }
+        },
+        {
+          "n": 2,
+          "event": {
+            "kind": "op",
+            "lane": "r1",
+            "n": 1,
+            "text": "get item:1",
+            "foot": {
+              "reads": [
+                "redis:item:1"
+              ],
+              "global": true
+            }
+          },
+          "reply": "(nil)",
+          "cache": {},
+          "db": {
+            "item1": "old"
+          }
+        },
+        {
+          "n": 3,
+          "event": {
+            "kind": "start",
+            "lane": "w1",
+            "text": "PUT /items/1",
+            "foot": {
+              "start": true,
+              "global": true
+            }
+          },
+          "cache": {},
+          "db": {
+            "item1": "old"
+          }
+        },
+        {
+          "n": 4,
+          "event": {
+            "kind": "op",
+            "lane": "r1",
+            "n": 2,
+            "text": "select value from items where id=$1 [1]",
+            "foot": {
+              "reads": [
+                "pg:items"
+              ],
+              "global": true
+            }
+          },
+          "reply": "(old) SELECT 1",
+          "cache": {},
+          "db": {
+            "item1": "old"
+          }
+        },
+        {
+          "n": 5,
+          "event": {
+            "kind": "op",
+            "lane": "w1",
+            "n": 1,
+            "text": "update items set value=$2 where id=$1 [1, new]",
+            "foot": {
+              "reads": [
+                "pg:items"
+              ],
+              "writes": [
+                "pg:items"
+              ],
+              "ver": true,
+              "global": true
+            }
+          },
+          "reply": "UPDATE 1",
+          "cache": {},
+          "db": {
+            "item1": "new"
+          }
+        },
+        {
+          "n": 6,
+          "event": {
+            "kind": "op",
+            "lane": "w1",
+            "n": 2,
+            "text": "del item:1",
+            "foot": {
+              "writes": [
+                "redis:item:1"
+              ],
+              "end": true,
+              "global": true
+            }
+          },
+          "reply": "0",
+          "ended": [
+            "w1"
+          ],
+          "cache": {},
+          "db": {
+            "item1": "new"
+          }
+        },
+        {
+          "n": 7,
+          "event": {
+            "kind": "op",
+            "lane": "r1",
+            "n": 3,
+            "text": "set item:1 old ex 3600",
+            "foot": {
+              "writes": [
+                "redis:item:1"
+              ],
+              "end": true,
+              "global": true
+            }
+          },
+          "reply": "OK",
+          "ended": [
+            "r1"
+          ],
+          "cache": {
+            "item:1": "old"
+          },
+          "db": {
+            "item1": "new"
+          }
+        },
+        {
+          "n": 8,
+          "event": {
+            "kind": "start",
+            "lane": "r2",
+            "text": "GET /items/1",
+            "foot": {
+              "start": true,
+              "global": true
+            }
+          },
+          "cache": {
+            "item:1": "old"
+          },
+          "db": {
+            "item1": "new"
+          }
+        },
+        {
+          "n": 9,
+          "event": {
+            "kind": "op",
+            "lane": "r2",
+            "n": 1,
+            "text": "get item:1",
+            "foot": {
+              "reads": [
+                "redis:item:1"
+              ],
+              "end": true,
+              "global": true
+            }
+          },
+          "reply": "old",
+          "ended": [
+            "r2"
+          ],
+          "cache": {
+            "item:1": "old"
+          },
+          "db": {
+            "item1": "new"
+          }
+        }
+      ],
+      "violation": {
+        "rule": "converges",
+        "object": "item1",
+        "step": 5,
+        "value": "old",
+        "reason": "all work has finished, the cache holds \"old\" but the database holds \"new\""
+      },
+      "history": {
+        "reads": [
+          {
+            "request": "r1",
+            "client": "r1",
+            "object": "item1",
+            "value": "old",
+            "start": 1,
+            "end": 7
+          },
+          {
+            "request": "r2",
+            "client": "r2",
+            "object": "item1",
+            "value": "old",
+            "start": 8,
+            "end": 9
+          }
+        ],
+        "writes": [
+          {
+            "request": "w1",
+            "client": "w1",
+            "object": "item1",
+            "value": "new",
+            "start": 3,
+            "end": 6,
+            "acked": true
+          }
+        ],
+        "versions": {
+          "item1": [
+            {
+              "value": "old",
+              "step": 0
+            },
+            {
+              "value": "new",
+              "step": 5
+            }
+          ]
+        },
+        "finals": [
+          {
+            "object": "item1",
+            "cached": true,
+            "cache": "old",
+            "db": "new"
+          }
+        ]
+      },
+      "one_minimal": false
+    },
+    "shrunk": {
+      "format": 1,
+      "scenario": {
+        "version": 1,
+        "name": "go_redis_cache",
+        "description": "The real library go-redis/cache v9, used as its README shows.",
+        "shared_memory": true,
+        "schema": [
+          "create table items (id int primary key, value text not null)"
+        ],
+        "seed": [
+          "insert into items (id, value) values (1, 'old')"
+        ],
+        "cache_seed": null,
+        "objects": [
+          {
+            "name": "item1",
+            "sql": "select value from items where id = 1",
+            "cache": {
+              "key": "item:1",
+              "format": "raw",
+              "field": "",
+              "null": ""
+            }
+          }
+        ],
+        "requests": [
+          {
+            "id": "r1",
+            "client": "r1",
+            "method": "GET",
+            "path": "/items/1",
+            "body": "",
+            "after": null,
+            "read": {
+              "object": "item1",
+              "field": "value"
+            }
+          },
+          {
+            "id": "w1",
+            "client": "w1",
+            "method": "PUT",
+            "path": "/items/1",
+            "body": "{\"value\":\"new\"}",
+            "after": null,
+            "write": {
+              "object": "item1",
+              "value": "new"
+            }
+          }
+        ],
+        "rules": [
+          {
+            "name": "converges"
+          },
+          {
+            "name": "valid_values"
+          }
+        ],
+        "faults": {
+          "expiry": 0,
+          "crash": 0,
+          "drop_connection": 0,
+          "late_reply": 0
+        },
+        "limits": {
+          "max_steps": 200,
+          "block_ms": 1000,
+          "run_ms": 15000
+        },
+        "hash": "6146b44bb41b66dc9a7fc6926c97650269fb34c143ee28ca7e9fd4f0d62da66a"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "event": {
+            "kind": "start",
+            "lane": "r1",
+            "text": "GET /items/1",
+            "foot": {
+              "start": true,
+              "global": true
+            }
+          },
+          "cache": {},
+          "db": {
+            "item1": "old"
+          }
+        },
+        {
+          "n": 2,
+          "event": {
+            "kind": "op",
+            "lane": "r1",
+            "n": 1,
+            "text": "get item:1",
+            "foot": {
+              "reads": [
+                "redis:item:1"
+              ],
+              "global": true
+            }
+          },
+          "reply": "(nil)",
+          "cache": {},
+          "db": {
+            "item1": "old"
+          }
+        },
+        {
+          "n": 3,
+          "event": {
+            "kind": "start",
+            "lane": "w1",
+            "text": "PUT /items/1",
+            "foot": {
+              "start": true,
+              "global": true
+            }
+          },
+          "cache": {},
+          "db": {
+            "item1": "old"
+          }
+        },
+        {
+          "n": 4,
+          "event": {
+            "kind": "op",
+            "lane": "r1",
+            "n": 2,
+            "text": "select value from items where id=$1 [1]",
+            "foot": {
+              "reads": [
+                "pg:items"
+              ],
+              "global": true
+            }
+          },
+          "reply": "(old) SELECT 1",
+          "cache": {},
+          "db": {
+            "item1": "old"
+          }
+        },
+        {
+          "n": 5,
+          "event": {
+            "kind": "op",
+            "lane": "w1",
+            "n": 1,
+            "text": "update items set value=$2 where id=$1 [1, new]",
+            "foot": {
+              "reads": [
+                "pg:items"
+              ],
+              "writes": [
+                "pg:items"
+              ],
+              "ver": true,
+              "global": true
+            }
+          },
+          "reply": "UPDATE 1",
+          "cache": {},
+          "db": {
+            "item1": "new"
+          }
+        },
+        {
+          "n": 6,
+          "event": {
+            "kind": "op",
+            "lane": "w1",
+            "n": 2,
+            "text": "del item:1",
+            "foot": {
+              "writes": [
+                "redis:item:1"
+              ],
+              "end": true,
+              "global": true
+            }
+          },
+          "reply": "0",
+          "ended": [
+            "w1"
+          ],
+          "cache": {},
+          "db": {
+            "item1": "new"
+          }
+        },
+        {
+          "n": 7,
+          "event": {
+            "kind": "op",
+            "lane": "r1",
+            "n": 3,
+            "text": "set item:1 old ex 3600",
+            "foot": {
+              "writes": [
+                "redis:item:1"
+              ],
+              "end": true,
+              "global": true
+            }
+          },
+          "reply": "OK",
+          "ended": [
+            "r1"
+          ],
+          "cache": {
+            "item:1": "old"
+          },
+          "db": {
+            "item1": "new"
+          }
+        }
+      ],
+      "violation": {
+        "rule": "converges",
+        "object": "item1",
+        "step": 5,
+        "value": "old",
+        "reason": "all work has finished, the cache holds \"old\" but the database holds \"new\""
+      },
+      "history": {
+        "reads": [
+          {
+            "request": "r1",
+            "client": "r1",
+            "object": "item1",
+            "value": "old",
+            "start": 1,
+            "end": 7
+          }
+        ],
+        "writes": [
+          {
+            "request": "w1",
+            "client": "w1",
+            "object": "item1",
+            "value": "new",
+            "start": 3,
+            "end": 6,
+            "acked": true
+          }
+        ],
+        "versions": {
+          "item1": [
+            {
+              "value": "old",
+              "step": 0
+            },
+            {
+              "value": "new",
+              "step": 5
+            }
+          ]
+        },
+        "finals": [
+          {
+            "object": "item1",
+            "cached": true,
+            "cache": "old",
+            "db": "new"
+          }
+        ]
+      },
+      "directives": [
+        {
+          "instead": "op r1#2",
+          "choose": "start w1#0"
+        },
+        {
+          "instead": "op w1#1",
+          "choose": "op r1#2"
+        },
+        {
+          "instead": "op r1#3",
+          "choose": "op w1#1"
+        }
+      ],
+      "one_minimal": true
+    },
+    "shrink_runs": 16,
+    "shrink_note": "1-minimal",
+    "replays": {
+      "reproduced": 5,
+      "tried": 5
+    },
+    "shrunk_replays": {
+      "reproduced": 5,
+      "tried": 5
+    }
+  }
+}

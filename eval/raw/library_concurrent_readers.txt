@@ -1,0 +1,4 @@
+NOT_CONTROLLED  the app did something the proxies cannot control, so no answer is given
+scenario go_redis_cache, strategy random, seed 1
+1 schedules run, 0 pruned, 1 distinct, 2.3 s
+operation "select value from items where id=$1 [1]" arrived and 2 requests could have sent it

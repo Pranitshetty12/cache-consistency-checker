@@ -192,6 +192,7 @@ func Save(path string, v any) error {
 		return err
 	}
 	tmp := path + ".tmp"
+	defer os.Remove(tmp) // gone already after a successful rename
 	if err := os.WriteFile(tmp, append(b, '\n'), 0o644); err != nil {
 		return err
 	}

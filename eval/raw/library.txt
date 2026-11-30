@@ -1,0 +1,15 @@
+VIOLATION  a rule was broken and the schedule replayed
+scenario go_redis_cache, strategy random, seed 1
+15 schedules run, 0 pruned, 13 distinct, 2.3 s
+
+found in run 15, replayed 5 of 5 times
+shrunk from 9 to 7 events and from 3 to 2 requests (1-minimal), replayed 5 of 5 times
+rule converges on item1: all work has finished, the cache holds "old" but the database holds "new"
+
+  1  r1       start       GET /items/1
+  2  r1       op          get item:1  ->  (nil)
+  3  w1       start       PUT /items/1
+  4  r1       op          select value from items where id=$1 [1]  ->  (old) SELECT 1
+  5  w1       op          update items set value=$2 where id=$1 [1, new]  ->  UPDATE 1
+  6  w1       op          del item:1  ->  0  [w1 done]
+  7  r1       op          set item:1 old ex 3600  ->  OK  [r1 done]

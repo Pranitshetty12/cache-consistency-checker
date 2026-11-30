@@ -174,6 +174,9 @@ func classifyRedis(args [][]byte) (redisCmd, error) {
 		if len(args) != 4 {
 			return c, unsup("%s needs 3 arguments", c.verb)
 		}
+		if !lifetime(args[2]) {
+			return c, unsup("%s with a bad lifetime", c.verb)
+		}
 		k := string(args[1])
 		c.args = [][]byte{[]byte("SET"), args[1], args[3]}
 		c.writes, c.effects = []string{k}, []ttlEffect{{k, true}}
@@ -181,6 +184,9 @@ func classifyRedis(args [][]byte) (redisCmd, error) {
 	case "EXPIRE", "PEXPIRE":
 		if len(args) != 3 {
 			return c, unsup("%s with options", c.verb)
+		}
+		if !lifetime(args[2]) { // zero or less deletes the key at once
+			return c, unsup("%s with a lifetime that is not positive", c.verb)
 		}
 		k := string(args[1])
 		c.args = [][]byte{[]byte("EXISTS"), args[1]}
@@ -233,6 +239,11 @@ func classifyRedis(args [][]byte) (redisCmd, error) {
 	return c, nil
 }
 
+func lifetime(b []byte) bool {
+	n, err := strconv.ParseInt(string(b), 10, 64)
+	return err == nil && n > 0
+}
+
 // set strips lifetimes from SET and records them.
 func (c redisCmd) set() (redisCmd, error) {
 	a := c.args
@@ -249,7 +260,7 @@ func (c redisCmd) set() (redisCmd, error) {
 			if i+1 >= len(a) {
 				return c, unsup("SET %s without a value", o)
 			}
-			if n, err := strconv.ParseInt(string(a[i+1]), 10, 64); err != nil || n <= 0 {
+			if !lifetime(a[i+1]) {
 				return c, unsup("SET %s with a bad lifetime", o)
 			}
 			i++
@@ -415,6 +426,11 @@ func (c *redisConn) one(args [][]byte) bool {
 	op.RedisWrite = len(op.Writes) > 0
 	var out []byte
 	ok := c.run(c.p, op, func() (Reply, error) {
+		if cmd.script {
+			if err := c.lendTTL(cmd.writes); err != nil {
+				return Reply{}, err
+			}
+		}
 		v, err := c.roundTrip(resp.CommandBytes(cmd.args))
 		if err != nil {
 			return Reply{}, err
@@ -431,8 +447,24 @@ func (c *redisConn) one(args [][]byte) bool {
 	return ok && c.send(out)
 }
 
+// lendTTL gives keys with a remembered lifetime a real but very long one while a script runs,
+// so that Redis itself decides whether the script clears it. applyTTL takes it back.
+func (c *redisConn) lendTTL(keys []string) error {
+	for _, k := range keys {
+		c.mu.Lock()
+		on := c.ttl[k]
+		c.mu.Unlock()
+		if on {
+			if _, err := c.roundTrip(resp.Command("PEXPIRE", k, "1000000000")); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (c *redisConn) applyTTL(cmd redisCmd, v resp.Value) error {
-	if v.IsError() {
+	if v.IsError() && !cmd.script { // a script may fail half way
 		return nil
 	}
 	apply := func(es []ttlEffect) {
@@ -467,7 +499,7 @@ func (c *redisConn) applyTTL(cmd redisCmd, v resp.Value) error {
 					return err
 				}
 				apply([]ttlEffect{{k, true}})
-			case n == -2:
+			default: // no lifetime, or no key
 				apply([]ttlEffect{{k, false}})
 			}
 		}
