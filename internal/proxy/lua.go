@@ -7,13 +7,13 @@ import (
 
 // A script runs as one operation whose footprint is its declared keys. To make that true, the
 // proxy accepts only scripts whose every Redis call names a listed command literally and takes
-// its keys from KEYS.
+// its keys from KEYS. Loops are refused too, because an endless one would block the server.
 var (
 	luaRedis = regexp.MustCompile(`\bredis\b`)
 	luaCall  = regexp.MustCompile(`^redis\.p?call\(\s*(?:'([A-Za-z]+)'|"([A-Za-z]+)")\s*,\s*KEYS\[\d+\]\s*([,)])`)
 	luaReply = regexp.MustCompile(`^redis\.(error_reply|status_reply)\(`)
 	luaKeys  = regexp.MustCompile(`^(\s*KEYS\[\d+\]\s*,?)*\s*\)`)
-	luaBad   = regexp.MustCompile(`\b(load|loadstring|dofile|require|getfenv|setfenv|rawget|rawset|getmetatable|setmetatable|_G|struct|bit|math\.random|os)\b`)
+	luaBad   = regexp.MustCompile(`\b(load|loadstring|dofile|require|getfenv|setfenv|rawget|rawset|getmetatable|setmetatable|_G|struct|bit|math\.random|os|while|repeat|for|goto)\b`)
 )
 
 var luaCommands = map[string]bool{"GET": true, "SET": true, "DEL": true, "EXISTS": true, "INCR": true, "INCRBY": true, "DECR": true, "DECRBY": true,
