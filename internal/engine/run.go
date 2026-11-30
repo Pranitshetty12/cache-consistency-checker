@@ -178,9 +178,10 @@ func (e *Engine) Run(ctx context.Context, choose Chooser) *Result {
 	slices.Sort(res.Notes)
 	if err != nil {
 		res.Status, res.Detail = statusOf(err)
+		res.Detail = e.redact(res.Detail)
 		if res.Status == Error && e.app != nil {
 			if out := strings.TrimSpace(e.app.Output()); out != "" {
-				res.Detail += "\napp output: " + e.redact(last(out, 2000))
+				res.Detail += "\napp output: " + last(e.redact(out), 2000)
 			}
 		}
 		return res
@@ -416,6 +417,9 @@ func (r *run) prepareCommit(l *lane) error {
 	if auto > 1 {
 		return fail(NotControlled, "one commit would release %d statements that commit on their own, and their order cannot be observed", auto)
 	}
+	if auto == 1 && l.op.Snapshot {
+		return fail(NotControlled, "a commit above READ COMMITTED would release a statement that commits on its own, and their order cannot be observed")
+	}
 	if auto == 1 && l.op.InTx {
 		l.op.Probe = store.SnapshotSQL(r.e.scn)
 	}
@@ -516,6 +520,10 @@ func (r *run) settle(active *lane) error {
 		}
 		if len(r.unknown) > 0 {
 			break
+		}
+		// Opening a connection can be slow. That is not silence.
+		if r.e.rp.Busy(block) || r.e.pp.Busy(block) {
+			continue
 		}
 		active.state = appBlocked
 		r.cur.Note = "waiting inside the app"
@@ -668,8 +676,8 @@ func (r *run) handle(m msg, active *lane) error {
 		if l.state == done {
 			return nil
 		}
-		if m.err != nil && l.state != running && l.state != appBlocked {
-			return fail(NotControlled, "request %s ended early (%v) while an operation was paused, so the app uses a timer", l.req.ID, m.err)
+		if l.state != running && l.state != appBlocked {
+			return fail(NotControlled, "request %s ended while one of its operations was paused, so the app uses a timer or leaves work behind", l.req.ID)
 		}
 		return r.complete(l, m)
 	case mGone:
@@ -713,6 +721,9 @@ func (r *run) complete(l *lane, m msg) error {
 			}
 		}
 		r.hist.Reads = append(r.hist.Reads, o)
+	}
+	if l.req.Read != nil && m.err == nil && !good && m.status != http.StatusNotFound {
+		r.notes[fmt.Sprintf("request %s answered %d, so it is not counted as a read", l.req.ID, m.status)] = true
 	}
 	if w := l.req.Write; w != nil {
 		r.hist.Writes = append(r.hist.Writes, rules.Write{Request: l.req.ID, Client: l.req.Client, Object: w.Object, Value: w.Value, Start: l.start, End: step, Acked: good})

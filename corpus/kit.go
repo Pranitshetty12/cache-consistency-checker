@@ -37,6 +37,9 @@ type Spec struct {
 
 var specs = map[string]Spec{}
 
+// library is the app over a real cache library. It is not part of the corpus.
+var library Spec
+
 func register(s Spec) { specs[s.Name] = s }
 
 // All lists the apps by name.
@@ -83,6 +86,9 @@ func (a *App) handle(pattern string, fn func(input) (int, any, error)) {
 // Serve runs one app until it is killed.
 func Serve(name string, fixed bool) error {
 	s, found := specs[name]
+	if name == library.Name && name != "" {
+		s, found = library, true
+	}
 	if !found {
 		return fmt.Errorf("unknown app %q", name)
 	}

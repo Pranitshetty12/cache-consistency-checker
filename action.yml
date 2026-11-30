@@ -1,0 +1,38 @@
+name: Cache-consistency check
+description: Searches a scenario for cache timing bugs and fails when a rule breaks.
+inputs:
+  scenario: { description: Scenario file, required: true }
+  app: { description: "App program and arguments, one per line (no shell)", required: true }
+  strategy: { description: "random, pct or exhaustive", default: random }
+  runs: { description: Most schedules to run, default: "300" }
+  seed: { description: Seed, default: "1" }
+  reuse-app: { description: "Keep the app process between schedules; only for apps without memory", default: "false" }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with: { go-version-file: "${{ github.action_path }}/go.mod", cache: false }
+    - name: Build the checker and start its servers
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        go build -o "$RUNNER_TEMP/ccc" ./cmd/ccc
+        docker compose up -d --wait postgres redis
+    - name: Check
+      shell: bash
+      env:
+        SCENARIO: ${{ inputs.scenario }}
+        APP: ${{ inputs.app }}
+        STRATEGY: ${{ inputs.strategy }}
+        RUNS: ${{ inputs.runs }}
+        SEED: ${{ inputs.seed }}
+        REUSE: ${{ inputs.reuse-app }}
+      run: |
+        mapfile -t app < <(printf '%s' "$APP" | sed '/^[[:space:]]*$/d')
+        code=0
+        "$RUNNER_TEMP/ccc" check -scenario "$SCENARIO" -strategy "$STRATEGY" -runs "$RUNS" -seed "$SEED" -reuse-app="$REUSE" \
+          -json "$RUNNER_TEMP/ccc-report.json" -out "$RUNNER_TEMP/ccc-trace.json" -- "${app[@]}" || code=$?
+        if [ -f "$RUNNER_TEMP/ccc-report.json" ]; then
+          "$RUNNER_TEMP/ccc" report -in "$RUNNER_TEMP/ccc-report.json" -format markdown >> "$GITHUB_STEP_SUMMARY" || true
+        fi
+        exit $code

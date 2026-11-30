@@ -87,7 +87,7 @@ func Analyze(sql string) Info {
 			return Info{Kind: Unsupported, Verb: in.Verb, Reason: "ROLLBACK PREPARED and AND CHAIN are not supported"}
 		}
 		if has("to") {
-			in.Kind, in.Verb = Savepoint, "ROLLBACK TO"
+			in.Kind, in.Verb = Rollback, "ROLLBACK TO" // releases row locks
 		}
 		return in
 	case "savepoint", "release":

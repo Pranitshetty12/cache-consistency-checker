@@ -60,6 +60,7 @@ func (x *PGProxy) handle(p *pair) {
 	if !c.startup() {
 		return
 	}
+	p.ready(&x.base)
 	units := make(chan unit, 64)
 	done := make(chan struct{})
 	defer close(done)
@@ -324,6 +325,8 @@ func (c *pgConn) one(u unit) bool {
 	}
 	if b == nil || b.stmt.info.Kind == sqlinfo.Empty || b.stmt.info.Kind == sqlinfo.Begin || b.stmt.info.Kind == sqlinfo.Savepoint {
 		// Nothing here can be seen by another connection, so there is nothing to schedule.
+		c.touch()
+		defer c.touch()
 		r, err := exec()
 		if err != nil {
 			c.serverLost(c.p, err)
@@ -366,7 +369,7 @@ func exec2(exec func() (Reply, error), c *pgConn, b *pgBound) func() (Reply, err
 
 func (c *pgConn) op(b *pgBound) *Op {
 	in := b.stmt.info
-	op := &Op{Verb: in.Verb, InTx: c.inTx, PID: c.pid, Nondet: in.Nondet, Text: strings.Join(strings.Fields(b.stmt.sql), " ")}
+	op := &Op{Verb: in.Verb, InTx: c.inTx, PID: c.pid, Snapshot: c.strict, Nondet: in.Nondet, Text: strings.Join(strings.Fields(b.stmt.sql), " ")}
 	for i, p := range b.params {
 		if i == 0 {
 			op.Text += " ["

@@ -32,14 +32,68 @@ jobs:
       - name: Format and vet
         run: test -z "$(gofmt -l .)" && go vet ./...
       - name: Tests with the race detector
-        run: go test -race -timeout 10m $(go list ./... | grep -v internal/appproc)
-      - name: Memory limit tests (the race detector itself needs more memory than they allow)
-        run: go test ./internal/appproc
+        run: go test -race -timeout 10m $(go list ./... | grep -vE "internal/(appproc|search)")
+      - name: Memory limit tests and model enumeration, without the race detector
+        run: go test ./internal/appproc ./internal/search
       - name: Fuzz the parsers briefly
         run: |
           go test -run '^$' -fuzz FuzzReadValue -fuzztime 10s ./internal/resp
           go test -run '^$' -fuzz FuzzMessages -fuzztime 10s ./internal/pgwire
           go test -run '^$' -fuzz FuzzAnalyze -fuzztime 10s ./internal/sqlinfo
+  dashboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Start everything with the documented command
+        run: docker compose up --build -d --wait --wait-timeout 600
+      - name: Every published port is on loopback
+        run: |
+          docker compose ps --format json | grep -o '"URL":"[^"]*"' | tee ips.txt; test -s ips.txt
+          ! grep -vE '"URL":"(127.0.0.1)?"' ips.txt
+      - name: Browser tests
+        working-directory: web
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: dashboard, path: web/test-results, retention-days: 5 }
+      - if: failure()
+        run: docker compose logs --tail 40 app
+  action-example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go build -o corpusapp ./cmd/corpusapp
+      - name: The buggy app must fail
+        id: buggy
+        continue-on-error: true
+        uses: ./
+        with:
+          scenario: corpus/scenarios/stale_fill.yaml
+          app: |
+            ./corpusapp
+            -app
+            stale_fill
+            -variant
+            buggy
+          reuse-app: "true"
+      - run: test "${{ steps.buggy.outcome }}" = failure
+      - name: The fixed app must pass
+        uses: ./
+        with:
+          scenario: corpus/scenarios/stale_fill.yaml
+          app: |
+            ./corpusapp
+            -app
+            stale_fill
+            -variant
+            fixed
+          reuse-app: "true"
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

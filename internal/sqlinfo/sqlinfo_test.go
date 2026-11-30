@@ -33,7 +33,7 @@ func TestAnalyze(t *testing.T) {
 		{"START TRANSACTION", Begin, "BEGIN", "", ""},
 		{"commit;", Commit, "COMMIT", "", ""},
 		{"rollback", Rollback, "ROLLBACK", "", ""},
-		{"rollback to savepoint a", Savepoint, "ROLLBACK TO", "", ""},
+		{"rollback to savepoint a", Rollback, "ROLLBACK TO", "", ""},
 		{"savepoint a", Savepoint, "SAVEPOINT", "", ""},
 		{"-- ping", Empty, "EMPTY", "", ""},
 		{"/* a /* nested */ b */ ;", Empty, "EMPTY", "", ""},

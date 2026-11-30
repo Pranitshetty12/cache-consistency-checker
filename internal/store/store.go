@@ -38,17 +38,18 @@ type State struct {
 
 // Store is a private database plus a private Redis index.
 type Store struct {
-	admin   *pgx.Conn // to the server's default database
-	pg      *pgx.Conn // to the private database
-	rdb     *redis.Client
-	lease   string
-	renewed time.Time
-	resets  int
+	admin  *pgx.Conn // to the server's default database
+	pg     *pgx.Conn // to the private database
+	rdb    *redis.Client
+	lease  string
+	stop   chan struct{}
+	resets int
 
 	DBName    string
 	PGAddr    string
 	RedisAddr string
 	RedisDB   int
+	ownUser   string // owns the private database; not a superuser
 	appUser   string
 	appPass   string
 
@@ -79,7 +80,7 @@ func Open(ctx context.Context, pgURL, redisAddr string) (*Store, error) {
 		return nil, fmt.Errorf("postgres: %w", err)
 	}
 	id := token(6)
-	s := &Store{admin: admin, DBName: "ccc_" + id, appUser: "ccc_app_" + id, appPass: token(16), lease: token(8),
+	s := &Store{admin: admin, DBName: "ccc_" + id, ownUser: "ccc_own_" + id, appUser: "ccc_app_" + id, appPass: token(16), lease: token(8),
 		PGAddr: fmt.Sprintf("%s:%d", cfg.Host, cfg.Port), RedisAddr: redisAddr}
 	if err := s.open(ctx, cfg); err != nil {
 		s.Close(context.WithoutCancel(ctx))
@@ -89,8 +90,11 @@ func Open(ctx context.Context, pgURL, redisAddr string) (*Store, error) {
 }
 
 func (s *Store) open(ctx context.Context, cfg *pgx.ConnConfig) error {
+	ownPass := token(16)
 	for _, q := range []string{
+		fmt.Sprintf("create role %s login password '%s' nosuperuser nocreatedb nocreaterole", s.ownUser, ownPass),
 		"create database " + s.DBName,
+		fmt.Sprintf("alter database %s owner to %s", s.DBName, s.ownUser),
 		fmt.Sprintf("create role %s login password '%s' connection limit 40", s.appUser, s.appPass),
 		fmt.Sprintf("grant connect on database %s to %s", s.DBName, s.appUser),
 	} {
@@ -99,7 +103,7 @@ func (s *Store) open(ctx context.Context, cfg *pgx.ConnConfig) error {
 		}
 	}
 	c := cfg.Copy()
-	c.Database = s.DBName
+	c.Database, c.User, c.Password = s.DBName, s.ownUser, ownPass // scenario SQL never runs as an administrator
 	var err error
 	if s.pg, err = pgx.ConnectConfig(ctx, c); err != nil {
 		return fmt.Errorf("postgres: %w", err)
@@ -107,29 +111,42 @@ func (s *Store) open(ctx context.Context, cfg *pgx.ConnConfig) error {
 	return s.openRedis(ctx)
 }
 
+// Each step checks and acts in one script, so two checkers can never hold the same index.
+const (
+	takeLease  = `if redis.call('EXISTS', KEYS[2]) == 1 or (redis.call('DBSIZE') > 0 and redis.call('EXISTS', KEYS[1]) == 0) then return 0 end redis.call('SET', KEYS[1], '1') redis.call('SET', KEYS[2], ARGV[1], 'PX', ARGV[2]) return 1`
+	renewLease = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end return redis.call('PEXPIRE', KEYS[1], ARGV[2])`
+	clearIndex = `if redis.call('GET', KEYS[2]) ~= ARGV[1] then return 0 end redis.call('FLUSHDB') redis.call('SET', KEYS[1], '1') redis.call('SET', KEYS[2], ARGV[1], 'PX', ARGV[2]) return 1`
+)
+
+// renew keeps the lease while the checker runs, however long one run takes.
+func (s *Store) renew(c *redis.Client, stop chan struct{}) {
+	t := time.NewTicker(leaseTTL / 4)
+	defer t.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+			c.Eval(context.Background(), renewLease, []string{leaseKey}, s.lease, leaseTTL.Milliseconds())
+		}
+	}
+}
+
 // openRedis leases the first Redis index that is empty or was created by a checker and is idle.
 func (s *Store) openRedis(ctx context.Context) error {
 	for db := 1; db <= 15; db++ {
 		c := redis.NewClient(&redis.Options{Addr: s.RedisAddr, DB: db, PoolSize: 1, MaxRetries: -1, Protocol: 2, DisableIdentity: true})
-		n, err := c.DBSize(ctx).Result()
+		got, err := c.Eval(ctx, takeLease, []string{markerKey, leaseKey}, s.lease, leaseTTL.Milliseconds()).Int()
 		if err != nil {
 			c.Close()
 			return fmt.Errorf("redis: %w", err)
 		}
-		ours := n == 0
-		if !ours {
-			if k, err := c.Exists(ctx, markerKey).Result(); err != nil || k == 0 {
-				c.Close()
-				continue // holds data the checker did not create
-			}
-		}
-		ok, err := c.SetNX(ctx, leaseKey, s.lease, leaseTTL).Result()
-		if err != nil || !ok {
+		if got == 0 { // holds data the checker did not create, or another checker uses it
 			c.Close()
-			continue // another checker is using it
+			continue
 		}
-		c.Set(ctx, markerKey, "1", 0)
-		s.rdb, s.RedisDB, s.renewed = c, db, time.Now()
+		s.rdb, s.RedisDB, s.stop = c, db, make(chan struct{})
+		go s.renew(c, s.stop)
 		return nil
 	}
 	return errors.New("redis: no free index; databases 1 to 15 hold data the checker did not create or are in use")
@@ -140,9 +157,8 @@ func (s *Store) Close(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	if s.rdb != nil {
-		if v, err := s.rdb.Get(ctx, leaseKey).Result(); err == nil && v == s.lease {
-			s.rdb.FlushDB(ctx)
-		}
+		close(s.stop)
+		s.rdb.Eval(ctx, `if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('FLUSHDB') end return 1`, []string{leaseKey}, s.lease)
 		s.rdb.Close()
 	}
 	if s.pg != nil {
@@ -150,6 +166,7 @@ func (s *Store) Close(ctx context.Context) {
 	}
 	s.admin.Exec(ctx, "drop database if exists "+s.DBName+" with (force)")
 	s.admin.Exec(ctx, "drop role if exists "+s.appUser)
+	s.admin.Exec(ctx, "drop role if exists "+s.ownUser)
 	s.admin.Close(ctx)
 }
 
@@ -243,13 +260,13 @@ func (s *Store) Reset(ctx context.Context) error {
 	if err := s.pg.SendBatch(ctx, b).Close(); err != nil {
 		return fmt.Errorf("postgres reset: %w", err)
 	}
-	if v, err := s.rdb.Get(ctx, leaseKey).Result(); err != nil || v != s.lease {
+	if n, err := s.rdb.Eval(ctx, clearIndex, []string{markerKey, leaseKey}, s.lease, leaseTTL.Milliseconds()).Int(); err != nil || n != 1 {
 		return fmt.Errorf("redis reset: lost the lease on index %d (%v)", s.RedisDB, err)
 	}
+	if len(s.scn.CacheSeed) == 0 {
+		return nil
+	}
 	p := s.rdb.TxPipeline()
-	p.FlushDB(ctx)
-	p.Set(ctx, markerKey, "1", 0)
-	p.Set(ctx, leaseKey, s.lease, leaseTTL)
 	for _, kv := range s.scn.CacheSeed {
 		p.Set(ctx, kv.Key, kv.Value, 0)
 	}
