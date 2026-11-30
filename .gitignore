@@ -1,0 +1,11 @@
+/bin/
+/data/
+/out/
+node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+/web/test-results/
+/web/playwright-report/
+*.test
+*.exe
+.env
