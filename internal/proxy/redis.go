@@ -299,6 +299,7 @@ func (r *RedisProxy) handle(p *pair) {
 			return
 		}
 	}
+	p.ready(&r.base)
 	cmds := make(chan [][]byte, 64)
 	done := make(chan struct{})
 	defer close(done)
@@ -363,6 +364,8 @@ func (c *redisConn) one(args [][]byte) bool {
 		return c.send(cmd.local)
 	}
 	if cmd.pass || (c.inTx && cmd.verb != "EXEC") {
+		c.touch()
+		defer c.touch()
 		v, err := c.roundTrip(resp.CommandBytes(cmd.args))
 		if err != nil {
 			c.serverLost(c.p, err)

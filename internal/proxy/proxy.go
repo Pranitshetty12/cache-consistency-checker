@@ -88,20 +88,28 @@ var connIDs atomic.Int64
 
 // base holds what both proxies share.
 type base struct {
-	kind   string
-	ln     net.Listener
-	gate   atomic.Pointer[Gate]
-	mu     sync.Mutex
-	conns  map[*pair]struct{}
-	closed bool
+	kind    string
+	ln      net.Listener
+	gate    atomic.Pointer[Gate]
+	mu      sync.Mutex
+	conns   map[*pair]struct{}
+	closed  bool
+	opening atomic.Int64 // connections that are not ready for commands yet
+	last    atomic.Int64 // time of the last unscheduled traffic
 }
 
 type pair struct {
 	id             int64
 	client, server net.Conn
 	once           sync.Once
+	opened         sync.Once
 	gone           chan struct{} // closed when the client is gone
 	done           chan struct{} // closed when the handler has returned
+}
+
+// ready ends the opening phase once.
+func (p *pair) ready(b *base) {
+	p.opened.Do(func() { b.touch(); b.opening.Add(-1) })
 }
 
 func (p *pair) close() {
@@ -140,7 +148,10 @@ func (b *base) start(kind, listen string, handle func(*pair)) error {
 			}
 			b.conns[p] = struct{}{}
 			b.mu.Unlock()
+			b.opening.Add(1)
+			b.touch()
 			go func() {
+				defer p.ready(b)
 				defer func() {
 					if r := recover(); r != nil {
 						b.Gate().Failed(kind, fmt.Errorf("proxy panic: %v", r))
@@ -156,6 +167,14 @@ func (b *base) start(kind, listen string, handle func(*pair)) error {
 		}
 	}()
 	return nil
+}
+
+// touch notes unscheduled traffic, such as a handshake or a prepare.
+func (b *base) touch() { b.last.Store(time.Now().UnixNano()) }
+
+// Busy reports whether a connection is being opened or unscheduled traffic was seen recently.
+func (b *base) Busy(within time.Duration) bool {
+	return b.opening.Load() > 0 || time.Now().UnixNano()-b.last.Load() < int64(within)
 }
 
 // Running reports whether the proxy was started.

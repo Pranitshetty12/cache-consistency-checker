@@ -517,6 +517,10 @@ func (r *run) settle(active *lane) error {
 		if len(r.unknown) > 0 {
 			break
 		}
+		// Opening a connection can be slow. That is not silence.
+		if r.e.rp.Busy(block) || r.e.pp.Busy(block) {
+			continue
+		}
 		active.state = appBlocked
 		r.cur.Note = "waiting inside the app"
 	}
@@ -668,8 +672,8 @@ func (r *run) handle(m msg, active *lane) error {
 		if l.state == done {
 			return nil
 		}
-		if m.err != nil && l.state != running && l.state != appBlocked {
-			return fail(NotControlled, "request %s ended early (%v) while an operation was paused, so the app uses a timer", l.req.ID, m.err)
+		if l.state != running && l.state != appBlocked {
+			return fail(NotControlled, "request %s ended while one of its operations was paused, so the app uses a timer or leaves work behind", l.req.ID)
 		}
 		return r.complete(l, m)
 	case mGone:
