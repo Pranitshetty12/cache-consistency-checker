@@ -120,7 +120,7 @@ None.
 
 ## Speed, memory and proxy overhead
 
-Schedules per second, from time-budget searches of fixed versions:
+Schedules per second, from time-budget searches of fixed versions. Pruned schedules run to the end and are counted:
 
 | Strategy | Median (minimum to maximum) |
 |---|---|

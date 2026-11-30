@@ -326,6 +326,10 @@ func (s *Server) get(r *http.Request) (Run, error) {
 	}
 	c := *run
 	c.Replays = append([]ReplayRun{}, run.Replays...)
+	if run.Report != nil { // the copy is encoded after the lock is released
+		rep := *run.Report
+		c.Report = &rep
+	}
 	return c, nil
 }
 
@@ -532,6 +536,7 @@ func (s *Server) replay(r *http.Request) (int, any, error) {
 			return
 		}
 		s.edit(run, func() {
+			n.Detail = report.Redact(n.Detail)
 			run.Replays = append(run.Replays, ReplayRun{time.Now().UTC(), in.Which, v, report.Redact(d), n})
 		})
 	})

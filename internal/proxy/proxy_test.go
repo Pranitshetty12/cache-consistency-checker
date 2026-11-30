@@ -182,7 +182,7 @@ func TestRedisUnsupportedIsNeverForwarded(t *testing.T) {
 	for _, cmd := range [][]string{
 		{"FLUSHALL"}, {"KEYS", "*"}, {"SUBSCRIBE", "x"}, {"CONFIG", "GET", "x"}, {"SELECT", "3"}, {"SET", "k", "v", "EX", "0"},
 		{"SET", "k", "v", "EX"}, {"SET", "k", "v", "WAT"}, {"GETEX", "k"}, {"TTL", "k"}, {"EVAL", "return 1", "0"}, {"CLIENT", "TRACKING", "ON"},
-		{"GET"}, {"HELLO", "3", "AUTH", "a", "b"}, {"BLPOP", "x", "0"}, {"EXPIRE", "k", "1", "NX"},
+		{"GET"}, {"HELLO", "3", "AUTH", "a", "b"}, {"BLPOP", "x", "0"}, {"EXPIRE", "k", "0"}, {"PEXPIRE", "k", "-1"}, {"SETEX", "k", "0", "v"}, {"EXPIRE", "k", "x"}, {"EXPIRE", "k", "1", "NX"},
 	} {
 		_, rec, c, r, seen := redisSetup(t, ok, 0)
 		c.Write(resp.Command(cmd...))

@@ -170,3 +170,20 @@ func TestTraceDownloadAndChoices(t *testing.T) {
 		}
 	}
 }
+
+// A reader gets its own copy of the report, so a later shrink cannot change what is being sent.
+func TestGetCopiesTheReport(t *testing.T) {
+	s := newServer(t, t.TempDir())
+	run := &Run{ID: "cccccccccccc", Status: "done", Report: &report.Report{Verdict: report.Violation, Finding: &report.Finding{Run: 1}}}
+	s.runs[run.ID] = run
+	r := httptest.NewRequest("GET", "/", nil)
+	r.SetPathValue("id", run.ID)
+	got, err := s.get(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run.Report.Finding = &report.Finding{Run: 2}
+	if got.Report.Finding.Run != 1 {
+		t.Fatal("the report is shared")
+	}
+}

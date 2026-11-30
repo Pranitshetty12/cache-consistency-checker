@@ -29,6 +29,7 @@ runs:
         REUSE: ${{ inputs.reuse-app }}
       run: |
         mapfile -t app < <(printf '%s' "$APP" | sed '/^[[:space:]]*$/d')
+        rm -f "$RUNNER_TEMP/ccc-report.json" "$RUNNER_TEMP/ccc-trace.json"
         code=0
         "$RUNNER_TEMP/ccc" check -scenario "$SCENARIO" -strategy "$STRATEGY" -runs "$RUNS" -seed "$SEED" -reuse-app="$REUSE" \
           -json "$RUNNER_TEMP/ccc-report.json" -out "$RUNNER_TEMP/ccc-trace.json" -- "${app[@]}" || code=$?

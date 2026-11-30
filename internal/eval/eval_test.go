@@ -48,7 +48,7 @@ func TestTablesSeparateSetsAndNeverInvent(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := Tables(recs)
-	for _, want := range []string{"1/2 (50%", "1/1 (100%", "5 of 5", "median run 7", "error: boom", "## Held-out apps (never run before the evaluation)\n\nNot measured yet."} {
+	for _, want := range []string{"1/2 (50%", "1/1 (100%", "5 of 5", "median run 7", "error: boom", "0/0 (0%, CI 0 to 100), 1 errored", "## Held-out apps (never run before the evaluation)\n\nNot measured yet."} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in\n%s", want, out)
 		}

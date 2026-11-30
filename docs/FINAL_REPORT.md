@@ -27,7 +27,10 @@
 - Pruning treated a fault and the end of a request as independent (found by the pruning check).
 - The exhaustive search could index past the end of a shorter run; Lua scripts could touch undeclared
   keys; the Redis lease could be lost in a long run; scenario SQL ran as an administrator;
-  `ROLLBACK TO` was not scheduled (found by the first review, all fixed).
+  `ROLLBACK TO` was not scheduled (found by the first review, all fixed before the evaluation).
+- A finished run could be read while a shrink changed it; `EXPIRE k 0` was accepted; some details were
+  not redacted; a negative `-confirm` confirmed anything (found by the final review, all fixed; none
+  of these paths is used by the corpus, and the evaluation was run before these fixes, on v0.1).
 - A slow connection set-up looked like a request waiting inside the app (found on the corpus).
 - A request that ended while its operation was paused could be taken as finished (found by CI).
 
