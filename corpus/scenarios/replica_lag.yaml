@@ -1,0 +1,17 @@
+version: 1
+name: replica_lag
+description: Reads come from a lagging replica (simulated with a table and a copy job).
+shared_memory: false
+schema:
+  - "create table items (id int primary key, value text not null, version int not null default 1)"
+  - "create table items_replica (id int primary key, value text not null, version int not null default 1)"
+seed:
+  - "insert into items (id, value) values (1, 'old')"
+  - "insert into items_replica (id, value) values (1, 'old')"
+objects:
+  - {name: item1, sql: "select value from items where id = 1", cache: {key: "item:1", format: json, field: value}}
+requests:
+  - {id: w1, client: w1, method: PUT, path: /items/1, body: '{"value":"new"}', write: {object: item1, value: "new"}}
+  - {id: r1, client: r1, method: GET, path: /items/1, read: {object: item1, field: value}}
+  - {id: copy, method: POST, path: /replicate, after: [w1]}
+rules: [{name: converges}]

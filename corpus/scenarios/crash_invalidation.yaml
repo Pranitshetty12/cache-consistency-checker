@@ -1,0 +1,17 @@
+version: 1
+name: crash_invalidation
+description: The app may be killed once at any point.
+shared_memory: false
+schema:
+  - "create table items (id int primary key, value text not null)"
+  - "create table outbox (item_id int not null)"
+seed: ["insert into items (id, value) values (1, 'old')"]
+cache_seed: [{key: "item:1", value: old}]
+objects:
+  - {name: item1, sql: "select value from items where id = 1", cache: {key: "item:1"}}
+requests:
+  - {id: r1, client: r1, method: GET, path: /items/1, read: {object: item1, field: value}}
+  - {id: w1, client: w1, method: PUT, path: /items/1, body: '{"value":"new"}', write: {object: item1, value: "new"}}
+  - {id: r2, client: r2, method: GET, path: /items/1, read: {object: item1, field: value}}
+rules: [{name: converges}]
+faults: {crash: 1}

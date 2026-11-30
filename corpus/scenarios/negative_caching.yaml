@@ -1,0 +1,12 @@
+version: 1
+name: negative_caching
+description: A missing row is cached while another request creates it.
+shared_memory: false
+schema: ["create table items (id int primary key, value text not null)"]
+objects:
+  - {name: item1, sql: "select value from items where id = 1", cache: {key: "item:1", "null": __none__}}
+requests:
+  - {id: r1, client: r1, method: GET, path: /items/1, read: {object: item1, field: value}}
+  - {id: c1, method: POST, path: /items/1, body: '{"value":"new"}', write: {object: item1, value: new}}
+  - {id: r2, client: r2, method: GET, path: /items/1, read: {object: item1, field: value}}
+rules: [{name: converges}]
