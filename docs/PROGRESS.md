@@ -1,11 +1,10 @@
 # Progress
 
 ## Done
-M1 to M7. v0.1 is tagged. Evaluation finished (docs/EVALUATION.md). M8: docs written, final review running.
+M1 to M8. v0.1 and v1.0 are tagged. Evaluation in docs/EVALUATION.md (run on v0.1). Both reviews' findings are fixed.
 
 ## Next
-Fix the findings of the final review, update screenshots if the UI changes, merge, wait for CI on main,
-tag v1.0.
+Nothing required. Ideas that were not built are in question 20 of docs/INTERVIEW.md.
 
 ## Commands
 See README.md. Evaluation: `gh workflow run eval -f set=dev` (or heldout, library); tables:
