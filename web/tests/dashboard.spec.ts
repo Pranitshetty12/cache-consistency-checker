@@ -34,7 +34,7 @@ test('empty findings page says what nothing means', async ({ page }) => {
 
 test('a check finds the bug, shrinks it and replays it', async ({ page }) => {
   await start(page, 'buggy', 'random')
-  await expect(result(page).getByText('Violation')).toBeVisible({ timeout: 90_000 })
+  await expect(result(page).getByText('Violation', { exact: true })).toBeVisible({ timeout: 90_000 })
   await expect(page.getByText('Not shrunk yet')).toHaveCount(0)
 
   // Before and after shrinking.
@@ -98,7 +98,7 @@ test('a check finds the bug, shrinks it and replays it', async ({ page }) => {
 
 test('a finding can be shrunk later', async ({ page }) => {
   await start(page, 'buggy', 'pct', { shrink: false })
-  await expect(result(page).getByText('Violation')).toBeVisible({ timeout: 90_000 })
+  await expect(result(page).getByText('Violation', { exact: true })).toBeVisible({ timeout: 90_000 })
   await expect(page.getByText('Not shrunk yet')).toBeVisible()
   await page.getByRole('button', { name: 'Shrink', exact: true }).click()
   await expect(page.getByRole('table', { name: 'Before and after shrinking' })).toBeVisible({ timeout: 90_000 })
@@ -106,7 +106,7 @@ test('a finding can be shrunk later', async ({ page }) => {
 
 test('the fixed version reports none found within the budget', async ({ page }) => {
   await start(page, 'fixed', 'random', { runs: 60 })
-  await expect(result(page).getByText('None found')).toBeVisible({ timeout: 90_000 })
+  await expect(result(page).getByText('None found', { exact: true })).toBeVisible({ timeout: 90_000 })
   await expect(result(page)).toContainText('none found within this budget')
   await expect(result(page).getByRole('img')).toBeVisible()
   await page.screenshot({ path: `${shots}/run-none-found.png`, fullPage: true })
@@ -114,7 +114,7 @@ test('the fixed version reports none found within the budget', async ({ page }) 
 
 test('exhaustive search shows pruning', async ({ page }) => {
   await start(page, 'fixed', 'exhaustive', { runs: 60, app: 'delete_before_commit' })
-  await expect(result(page).getByText('None found')).toBeVisible({ timeout: 90_000 })
+  await expect(result(page).getByText('None found', { exact: true })).toBeVisible({ timeout: 90_000 })
   await expect(result(page)).toContainText('Pruned')
 })
 
