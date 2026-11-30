@@ -115,7 +115,7 @@ func Tables(recs []Record) string {
 	var b strings.Builder
 	p := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
 	for _, set := range []string{"dev", "heldout"} {
-		title := "Development apps (the search was tuned while looking at these)"
+		title := "Development apps (seen during development)"
 		if set == "heldout" {
 			title = "Held-out apps (never run before the evaluation)"
 		}
