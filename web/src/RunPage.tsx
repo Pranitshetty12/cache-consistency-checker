@@ -99,7 +99,7 @@ function Found({ run, act, busy }: { run: Run; act: (f: () => Promise<unknown>) 
         </h2>
         <p className="mt-1">{cap(trace.violation.reason)}.</p>
         <p className="mt-2 text-sm text-muted">
-          Found in run {f.run} after {(f.after_ms / 1000).toFixed(1)} s. Confirmation replays: {f.replays.reproduced} of {f.replays.tried}.
+          Found in run {f.run} after {f.after_ms < 1000 ? `${Math.round(f.after_ms)} ms` : `${(f.after_ms / 1000).toFixed(1)} s`}. Confirmation replays: {f.replays.reproduced} of {f.replays.tried}.
           {f.replays.detail && ` ${f.replays.detail}`}
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
