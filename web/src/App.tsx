@@ -75,7 +75,7 @@ function NewCheck({ scenarios, onStart }: { scenarios: Scenario[]; onStart: () =
   const faults = Object.entries(s?.faults ?? {}).filter(([, n]) => n > 0)
   return (
     <form
-      className="card p-4"
+      className="card p-5"
       aria-label="New check"
       onSubmit={async (e) => {
         e.preventDefault()
@@ -91,7 +91,7 @@ function NewCheck({ scenarios, onStart }: { scenarios: Scenario[]; onStart: () =
         }
       }}
     >
-      <h2 className="mb-3 text-lg font-semibold">New check</h2>
+      <h2 className="h2 mb-3">New check</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <div className="sm:col-span-2">
           <label className="label" htmlFor="scenario">
@@ -179,7 +179,7 @@ function RunTable({ runs }: { runs: Summary[] }) {
           {runs.map((r) => (
             <tr key={r.id} className="border-b border-line last:border-0">
               <th scope="row" className="px-3 py-2 font-medium">
-                <Link to={`/runs/${r.id}`} className="text-accent underline">
+                <Link to={`/runs/${r.id}`} className="link">
                   {r.title}
                 </Link>
               </th>
@@ -193,7 +193,7 @@ function RunTable({ runs }: { runs: Summary[] }) {
               <td className="px-3 py-2 tabular-nums">
                 {r.runs} of {r.max_runs}
               </td>
-              <td className="px-3 py-2 tabular-nums">{r.steps_before ? `${r.steps_before} → ${r.steps_after ?? 'not shrunk'}` : '–'}</td>
+              <td className="px-3 py-2 tabular-nums">{r.steps_before ? r.steps_after ? `${r.steps_before} to ${r.steps_after}` : `${r.steps_before}, not shrunk` : '–'}</td>
               <td className="px-3 py-2 whitespace-nowrap text-muted">{when(r.created)}</td>
             </tr>
           ))}
@@ -217,13 +217,13 @@ function Runs() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Runs</h1>
+        <h1>Runs</h1>
         <p className="text-muted">Each run searches the orders in which an app’s cache and database operations can happen.</p>
       </div>
       {(error || scnError) && <ErrorBox text={error || scnError} />}
       {scenarios && <NewCheck scenarios={scenarios} onStart={refresh} />}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">History</h2>
+        <h2 className="h2">History</h2>
         <div className="flex items-center gap-2">
           <label htmlFor="filter" className="text-sm text-muted">
             Show
@@ -252,24 +252,24 @@ function Findings() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Findings</h1>
+        <h1>Findings</h1>
         <p className="text-muted">Broken rules. Only a finding that replayed counts; the others are marked unconfirmed.</p>
       </div>
       {error && <ErrorBox text={error} />}
       {runs && found.length === 0 && <p className="card p-6 text-muted">No findings. A run that finds nothing only says “none found within this budget”.</p>}
       <ul className="space-y-3">
         {found.map((r) => (
-          <li key={r.id} className="card p-4">
+          <li key={r.id} className="card p-5">
             <div className="flex flex-wrap items-center gap-3">
               <Badge verdict={r.verdict ?? r.status} />
               <h2 className="font-semibold">
-                <Link to={`/runs/${r.id}`} className="text-accent underline">
+                <Link to={`/runs/${r.id}`} className="link">
                   {r.title}
                 </Link>
               </h2>
               <span className="text-sm text-muted">
                 {r.rule}, {r.strategy}, found in run {r.found_run}
-                {r.steps_after ? `, ${r.steps_before} → ${r.steps_after} events` : ''}
+                {r.steps_after ? `, shrunk from ${r.steps_before} to ${r.steps_after} events` : ''}
               </span>
             </div>
             <p className="mt-2">{r.reason}</p>
@@ -320,7 +320,10 @@ export function App() {
       </a>
       <header className="border-b border-line bg-panel">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <span className="font-semibold">Cache-Consistency Checker</span>
+          <span className="flex items-center gap-2 font-semibold tracking-tight">
+            <img src="/favicon.svg" alt="" width="22" height="22" />
+            Cache-Consistency Checker
+          </span>
           <nav aria-label="Main" className="flex gap-1">
             {nav('/', 'Runs', path === '/' || !!run)}
             {nav('/findings', 'Findings', path === '/findings')}
@@ -339,8 +342,8 @@ export function App() {
           <Runs />
         ) : (
           <div>
-            <h1 className="text-2xl font-semibold">Page not found</h1>
-            <Link to="/" className="text-accent underline">
+            <h1>Page not found</h1>
+            <Link to="/" className="link">
               Go to runs
             </Link>
           </div>

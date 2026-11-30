@@ -93,8 +93,8 @@ function Found({ run, act, busy }: { run: Run; act: (f: () => Promise<unknown>) 
   const trace = shown === 'shrunk' ? f.shrunk! : f.original
   return (
     <>
-      <section className="card p-4">
-        <h2 className="text-lg font-semibold">
+      <section className="card p-5">
+        <h2 className="h2">
           {trace.violation.rule} on {trace.violation.object}
         </h2>
         <p className="mt-1">{trace.violation.reason}.</p>
@@ -160,11 +160,11 @@ function Found({ run, act, busy }: { run: Run; act: (f: () => Promise<unknown>) 
       </section>
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Timeline</h2>
+          <h2 className="h2">Timeline</h2>
           {f.shrunk && (
-            <div role="group" aria-label="Schedule to show" className="flex gap-1">
+            <div role="group" aria-label="Schedule to show" className="seg">
               {(['original', 'shrunk'] as const).map((w) => (
-                <button key={w} className={`btn ${shown === w ? 'btn-primary' : ''}`} aria-pressed={shown === w} onClick={() => setWhich(w)}>
+                <button key={w} aria-pressed={shown === w} onClick={() => setWhich(w)}>
                   {w === 'original' ? 'Before shrinking' : 'After shrinking'}
                 </button>
               ))}
@@ -201,12 +201,12 @@ export function RunPage({ id }: { id: string }) {
   return (
     <div className="space-y-6">
       <div>
-        <Link to="/" className="text-sm text-accent underline">
+        <Link to="/" className="link text-sm">
           All runs
         </Link>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">{run.title}</h1>
+            <h1>{run.title}</h1>
             <p className="text-muted">
               {run.variant} version, {run.strategy} search, seed {run.seed}, {when(run.created)}
             </p>
@@ -236,7 +236,7 @@ export function RunPage({ id }: { id: string }) {
       </div>
       {problem && <ErrorBox text={problem} />}
       {error && <ErrorBox text={error} />}
-      <section className="card p-4" aria-label="Result">
+      <section className="card p-5" aria-label="Result">
         <div className="flex flex-wrap items-center gap-3">
           <Badge verdict={rep?.verdict ?? run.status} />
           <p role="status">{active(run) ? `${run.phase}…` : (rep?.meaning ?? (run.phase || 'no result'))}</p>
