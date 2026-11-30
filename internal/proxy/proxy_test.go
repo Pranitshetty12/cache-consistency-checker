@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -65,6 +66,16 @@ func (r *recorder) Failed(_ string, err error) {
 	r.mu.Lock()
 	r.failed = append(r.failed, err)
 	r.mu.Unlock()
+}
+
+func (r *recorder) rej() []string  { r.mu.Lock(); defer r.mu.Unlock(); return slices.Clone(r.rejected) }
+func (r *recorder) fails() []error { r.mu.Lock(); defer r.mu.Unlock(); return slices.Clone(r.failed) }
+func (r *recorder) list() []*Op    { r.mu.Lock(); defer r.mu.Unlock(); return slices.Clone(r.ops) }
+func (r *recorder) reps() []Reply  { r.mu.Lock(); defer r.mu.Unlock(); return slices.Clone(r.replies) }
+func (r *recorder) set(b func(*Op) Action, a func(*Op, Reply) Action) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.before, r.after = b, a
 }
 
 func (r *recorder) texts() (out []string) {
@@ -162,8 +173,8 @@ func TestRedisSplitAndPipelined(t *testing.T) {
 	if got := rec.texts(); !slices.Equal(got, []string{"SET a 1", "DEL a b"}) {
 		t.Fatal(got)
 	}
-	if !slices.Equal(rec.ops[1].Writes, []string{"a", "b"}) || !rec.ops[1].RedisWrite {
-		t.Fatalf("%+v", rec.ops[1])
+	if !slices.Equal(rec.list()[1].Writes, []string{"a", "b"}) || !rec.list()[1].RedisWrite {
+		t.Fatalf("%+v", rec.list()[1])
 	}
 }
 
@@ -179,8 +190,8 @@ func TestRedisUnsupportedIsNeverForwarded(t *testing.T) {
 		if err != nil || !v.IsError() || !strings.Contains(v.String(), "ccc: unsupported") {
 			t.Errorf("%v: %v %v", cmd, v, err)
 		}
-		if len(seen()) != 0 || len(rec.rejected) != 1 {
-			t.Errorf("%v: server saw %v, rejected %v", cmd, seen(), rec.rejected)
+		if len(seen()) != 0 || len(rec.rej()) != 1 {
+			t.Errorf("%v: server saw %v, rejected %v", cmd, seen(), rec.rej())
 		}
 		if _, err := r.ReadValue(); err == nil {
 			t.Errorf("%v: connection stayed open", cmd)
@@ -194,8 +205,8 @@ func TestRedisMalformedInput(t *testing.T) {
 	if v, err := r.ReadValue(); err != nil || !v.IsError() {
 		t.Fatal(v, err)
 	}
-	if len(seen()) != 0 || len(rec.rejected) != 1 {
-		t.Fatal(seen(), rec.rejected)
+	if len(seen()) != 0 || len(rec.rej()) != 1 {
+		t.Fatal(seen(), rec.rej())
 	}
 }
 
@@ -255,7 +266,7 @@ func TestRedisTransactionIsOneOperation(t *testing.T) {
 	if got := rec.texts(); !slices.Equal(got, []string{"WATCH w", "EXEC | SET a 1 | DEL b"}) {
 		t.Fatal(got)
 	}
-	if o := rec.ops[1]; !slices.Equal(o.Writes, []string{"a", "b"}) || !slices.Equal(o.Reads, []string{"w"}) {
+	if o := rec.list()[1]; !slices.Equal(o.Writes, []string{"a", "b"}) || !slices.Equal(o.Reads, []string{"w"}) {
 		t.Fatalf("%+v", o)
 	}
 }
@@ -284,8 +295,8 @@ func TestRedisServerDownAndDropped(t *testing.T) {
 	if _, err := c.Read(make([]byte, 1)); err == nil {
 		t.Fatal("expected the connection to close")
 	}
-	if len(rec.failed) != 1 {
-		t.Fatal(rec.failed)
+	if len(rec.fails()) != 1 {
+		t.Fatal(rec.fails())
 	}
 	// A server that closes the connection mid-operation is a failure, not a reply.
 	_, rec, c2, r, _ := redisSetup(t, func([]string) string { return "" }, 0)
@@ -293,20 +304,20 @@ func TestRedisServerDownAndDropped(t *testing.T) {
 	if _, err := r.ReadValue(); err == nil {
 		t.Fatal("expected an error")
 	}
-	if len(rec.failed) != 1 || rec.replies[0].Text != "connection lost" {
-		t.Fatal(rec.failed, rec.replies)
+	if len(rec.fails()) != 1 || rec.reps()[0].Text != "connection lost" {
+		t.Fatal(rec.fails(), rec.reps())
 	}
 }
 
 func TestDropBeforeAndAfter(t *testing.T) {
 	_, rec, c, r, seen := redisSetup(t, ok, 0)
-	rec.before = func(*Op) Action { return Drop }
+	rec.set(func(*Op) Action { return Drop }, nil)
 	c.Write(resp.Command("SET", "a", "1"))
 	if _, err := r.ReadValue(); err == nil || len(seen()) != 0 {
 		t.Fatal("drop before: the operation ran", seen())
 	}
 	_, rec, c, r, seen = redisSetup(t, ok, 0)
-	rec.after = func(*Op, Reply) Action { return Drop }
+	rec.set(nil, func(*Op, Reply) Action { return Drop })
 	c.Write(resp.Command("SET", "a", "1"))
 	if _, err := r.ReadValue(); err == nil || len(seen()) != 1 {
 		t.Fatal("drop after: the operation should run and the reply be lost", seen())
@@ -316,7 +327,7 @@ func TestDropBeforeAndAfter(t *testing.T) {
 func TestClientDisconnectWhilePaused(t *testing.T) {
 	_, rec, c, _, _ := redisSetup(t, ok, 0)
 	entered, gone := make(chan struct{}), make(chan struct{})
-	rec.before = func(op *Op) Action { close(entered); <-op.Gone; close(gone); return Drop }
+	rec.set(func(op *Op) Action { close(entered); <-op.Gone; close(gone); return Drop }, nil)
 	c.Write(resp.Command("SET", "a", "1"))
 	<-entered
 	c.Close()
@@ -425,7 +436,7 @@ func TestPGHandshakeAndQuery(t *testing.T) {
 	if got := rec.texts(); !slices.Equal(got, []string{"update items set a=1", "commit"}) {
 		t.Fatal(got)
 	}
-	if o := rec.ops[1]; !o.Commit || o.PID != 42 || !slices.Equal(o.Writes, []string{"items"}) || !rec.ops[0].InTx {
+	if o := rec.list()[1]; !o.Commit || o.PID != 42 || !slices.Equal(o.Writes, []string{"items"}) || !rec.list()[0].InTx {
 		t.Fatalf("%+v", o)
 	}
 }
@@ -445,10 +456,10 @@ func TestPGRefusals(t *testing.T) {
 		"bad length":      append(slices.Clone(ready), 'Q', 0, 0, 0, 1),
 		"query in unit":   append(slices.Clone(ready), append(pgwire.Message{Type: 'D', Body: []byte{'S', 0}}.Encode(), query("select 1")...)...),
 	} {
-		var forwarded bool
+		var forwarded atomic.Bool
 		rec, c, r := pgClient(t, func(_ net.Conn, sr *bufio.Reader) {
 			if _, err := pgwire.ReadMessage(sr); err == nil {
-				forwarded = true
+				forwarded.Store(true)
 			}
 		})
 		c.Write(in)
@@ -456,8 +467,8 @@ func TestPGRefusals(t *testing.T) {
 		for err == nil {
 			_, err = pgwire.ReadMessage(r)
 		}
-		if len(rec.rejected) != 1 || forwarded || len(rec.ops) != 0 {
-			t.Errorf("%s: rejected=%v forwarded=%v", name, rec.rejected, forwarded)
+		if len(rec.rej()) != 1 || forwarded.Load() || len(rec.list()) != 0 {
+			t.Errorf("%s: rejected=%v forwarded=%v", name, rec.rej(), forwarded.Load())
 		}
 	}
 }
@@ -470,8 +481,8 @@ func TestPGServerLostMidQuery(t *testing.T) {
 	if _, err := pgwire.ReadMessage(r); err == nil {
 		t.Fatal("expected a closed connection")
 	}
-	if len(rec.failed) != 1 || !errors.Is(rec.failed[0], io.ErrUnexpectedEOF) {
-		t.Fatal(rec.failed)
+	if len(rec.fails()) != 1 || !errors.Is(rec.fails()[0], io.ErrUnexpectedEOF) {
+		t.Fatal(rec.fails())
 	}
 }
 
@@ -539,7 +550,7 @@ func TestRealClients(t *testing.T) {
 	if _, err := rdb.TxPipelined(ctx, func(p redis.Pipeliner) error { p.Incr(ctx, key+"n"); p.Del(ctx, key, key+"n"); return nil }); err != nil {
 		t.Fatal(err)
 	}
-	if len(rec.rejected) != 0 || len(rec.ops) != 4 || len(rp.Expirable()) != 0 {
-		t.Fatal(rec.rejected, rec.texts(), rp.Expirable())
+	if len(rec.rej()) != 0 || len(rec.list()) != 4 || len(rp.Expirable()) != 0 {
+		t.Fatal(rec.rej(), rec.texts(), rp.Expirable())
 	}
 }

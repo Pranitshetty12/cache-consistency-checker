@@ -254,23 +254,35 @@ func Target(body []byte) (kind byte, name string, err error) {
 	return k[0], name, nil
 }
 
-// DataRow renders each column of a DataRow body for humans and digests.
-func DataRow(body []byte) ([]string, error) {
+// Columns splits a DataRow body. A nil column is SQL NULL.
+func Columns(body []byte) ([][]byte, error) {
 	c := cursor{b: body}
 	n := c.i16()
 	if n < 0 {
 		return nil, perr("negative column count")
 	}
-	var out []string
+	var out [][]byte
 	for i := 0; i < n && c.err == nil; i++ {
 		l := c.i32()
 		if l == -1 {
-			out = append(out, "NULL")
+			out = append(out, nil)
 			continue
 		}
-		out = append(out, Render(c.take(l)))
+		if b := c.take(l); b != nil {
+			out = append(out, b)
+		}
 	}
 	return out, c.done()
+}
+
+// DataRow renders each column of a DataRow body for humans and digests.
+func DataRow(body []byte) ([]string, error) {
+	cols, err := Columns(body)
+	var out []string
+	for _, c := range cols {
+		out = append(out, Render(c))
+	}
+	return out, err
 }
 
 // Render shows a parameter or column. Text is shown as text, 2/4/8 byte binary as an integer,
