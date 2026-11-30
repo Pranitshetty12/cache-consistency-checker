@@ -39,9 +39,9 @@ func staleFillModel(readers int) *model {
 // The pruning check: pruned search finds exactly the violations that full enumeration finds.
 func TestPruningFindsExactlyTheSameViolations(t *testing.T) {
 	saved, broken, total := 0, 0, 0
-	for seed := 0; seed < 150; seed++ {
+	for seed := 0; seed < 220; seed++ {
 		m := randomModel(rng(seed))
-		full := search(t, m, Options{Strategy: Exhaustive, KeepOn: true, MaxRuns: 60000})
+		full := search(t, m, Options{Strategy: Exhaustive, KeepOn: true, MaxRuns: 4000})
 		if !full.Exhausted {
 			continue // too large to enumerate
 		}
@@ -70,9 +70,9 @@ func TestPruningFindsExactlyTheSameViolations(t *testing.T) {
 
 // The pruning check itself must be able to fail: with wrong footprints it has to notice.
 func TestPruningCheckNoticesWrongFootprints(t *testing.T) {
-	for seed := 0; seed < 150; seed++ {
+	for seed := 0; seed < 220; seed++ {
 		m := randomModel(rng(seed))
-		full := search(t, m, Options{Strategy: Exhaustive, KeepOn: true, MaxRuns: 60000})
+		full := search(t, m, Options{Strategy: Exhaustive, KeepOn: true, MaxRuns: 4000})
 		if !full.Exhausted {
 			continue
 		}

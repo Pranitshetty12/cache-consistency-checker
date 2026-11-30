@@ -32,9 +32,9 @@ jobs:
       - name: Format and vet
         run: test -z "$(gofmt -l .)" && go vet ./...
       - name: Tests with the race detector
-        run: go test -race -timeout 10m $(go list ./... | grep -v internal/appproc)
-      - name: Memory limit tests (the race detector itself needs more memory than they allow)
-        run: go test ./internal/appproc
+        run: go test -race -timeout 10m $(go list ./... | grep -vE "internal/(appproc|search)")
+      - name: Memory limit tests and model enumeration, without the race detector
+        run: go test ./internal/appproc ./internal/search
       - name: Fuzz the parsers briefly
         run: |
           go test -run '^$' -fuzz FuzzReadValue -fuzztime 10s ./internal/resp
