@@ -10,5 +10,7 @@ objects:
 requests:
   - {id: r1, client: r1, method: GET, path: /items/1, read: {object: item1, field: value}}
   - {id: w1, client: w1, method: PUT, path: /items/1, body: '{"value":"new"}', write: {object: item1, value: "new"}}
-  - {id: r2, client: r2, method: GET, path: /items/1, read: {object: item1, field: value}}
+  # Two reads at once wait for each other inside the library (singleflight), and the checker then
+  # cannot tell which request sent the next operation: NOT CONTROLLED. So r2 runs after r1.
+  - {id: r2, client: r2, after: [r1], method: GET, path: /items/1, read: {object: item1, field: value}}
 rules: [{name: converges}, {name: valid_values}]
