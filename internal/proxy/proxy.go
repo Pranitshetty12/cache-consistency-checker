@@ -94,14 +94,14 @@ type base struct {
 	mu     sync.Mutex
 	conns  map[*pair]struct{}
 	closed bool
-	wg     sync.WaitGroup
 }
 
 type pair struct {
 	id             int64
 	client, server net.Conn
 	once           sync.Once
-	gone           chan struct{}
+	gone           chan struct{} // closed when the client is gone
+	done           chan struct{} // closed when the handler has returned
 }
 
 func (p *pair) close() {
@@ -131,7 +131,7 @@ func (b *base) start(kind, listen string, handle func(*pair)) error {
 			if err != nil {
 				return
 			}
-			p := &pair{id: connIDs.Add(1), client: c, gone: make(chan struct{})}
+			p := &pair{id: connIDs.Add(1), client: c, gone: make(chan struct{}), done: make(chan struct{})}
 			b.mu.Lock()
 			if b.closed || len(b.conns) >= 256 {
 				b.mu.Unlock()
@@ -139,7 +139,6 @@ func (b *base) start(kind, listen string, handle func(*pair)) error {
 				continue
 			}
 			b.conns[p] = struct{}{}
-			b.wg.Add(1)
 			b.mu.Unlock()
 			go func() {
 				defer func() {
@@ -150,7 +149,7 @@ func (b *base) start(kind, listen string, handle func(*pair)) error {
 					b.mu.Lock()
 					delete(b.conns, p)
 					b.mu.Unlock()
-					b.wg.Done()
+					close(p.done)
 				}()
 				handle(p)
 			}()
@@ -174,11 +173,15 @@ func (b *base) Gate() Gate { return *b.gate.Load() }
 // CloseConns drops every connection and waits for its handler to finish.
 func (b *base) CloseConns() {
 	b.mu.Lock()
+	var open []*pair
 	for p := range b.conns {
 		p.close()
+		open = append(open, p)
 	}
 	b.mu.Unlock()
-	b.wg.Wait()
+	for _, p := range open {
+		<-p.done
+	}
 }
 
 // Close stops the proxy.

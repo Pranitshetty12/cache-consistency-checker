@@ -132,7 +132,7 @@ func child(t *testing.T, faults string, reqs ...string) *engine.Engine {
 		t.Fatal(err)
 	}
 	e, err := engine.New(context.Background(), engine.Config{PGURL: "postgres://ccc:ccc-local-only@" + pg + "/ccc?sslmode=disable", RedisAddr: rd,
-		App: []string{os.Args[0]}, Env: []string{"CCC_CHILD=1"}, Tail: 100 * time.Millisecond}, scn)
+		App: []string{os.Args[0]}, Env: []string{"CCC_CHILD=1"}, MemoryMB: 4096, Tail: 100 * time.Millisecond}, scn)
 	if err != nil {
 		t.Fatal(err)
 	}
