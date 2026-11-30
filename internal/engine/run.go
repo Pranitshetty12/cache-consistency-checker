@@ -224,7 +224,11 @@ func (r *run) loop(choose Chooser) error {
 		if len(r.steps) >= r.e.scn.Limits.MaxSteps {
 			return fail(Error, "the run reached the limit of %d events", r.e.scn.Limits.MaxSteps)
 		}
-		i, err := choose(ev)
+		var prev *Step
+		if n := len(r.steps); n > 0 {
+			prev = &r.steps[n-1]
+		}
+		i, err := choose(ev, prev)
 		if err != nil {
 			return err
 		}

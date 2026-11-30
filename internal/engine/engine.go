@@ -136,9 +136,9 @@ type Result struct {
 	Notes      []string          `json:"notes,omitempty"`
 }
 
-// Chooser picks one of the enabled events. An error stops the run; ErrDiverged marks a replay
-// that no longer matches.
-type Chooser func(enabled []Event) (int, error)
+// Chooser picks one of the enabled events. prev is the event that just ran, nil at the start.
+// An error stops the run; ErrDiverged marks a replay that no longer matches.
+type Chooser func(enabled []Event, prev *Step) (int, error)
 
 // ErrDiverged means a replay could not follow its trace.
 var ErrDiverged = errors.New("diverged")
