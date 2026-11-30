@@ -123,7 +123,7 @@ func TestSameSeedSameSchedules(t *testing.T) {
 		if !slices.Equal(a, record(5)) {
 			t.Errorf("%s: the same seed gave different schedules", st)
 		}
-		if st != Exhaustive && slices.Equal(a, record(6)) {
+		if slices.Equal(a, record(6)) {
 			t.Errorf("%s: another seed gave the same schedules", st)
 		}
 	}

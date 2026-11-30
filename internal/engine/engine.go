@@ -366,3 +366,6 @@ func statusOf(err error) (Status, string) {
 	}
 	return Error, err.Error()
 }
+
+// ProxyAddrs returns the Postgres and Redis proxy addresses.
+func (e *Engine) ProxyAddrs() (pg, rd string) { return e.pp.Addr(), e.rp.Addr() }

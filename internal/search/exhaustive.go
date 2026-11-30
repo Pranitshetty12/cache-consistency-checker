@@ -3,6 +3,7 @@ package search
 import (
 	"context"
 	"fmt"
+	"math/rand/v2"
 
 	"github.com/Pranitshetty12/cache-consistency-checker/internal/engine"
 )
@@ -15,16 +16,19 @@ type node struct {
 	// event ran.
 	sleep []engine.Event
 	done  []engine.Event
+	order []int // the seeded order in which enabled events are tried
 	pick  int
 }
 
 // exhaustive enumerates schedules depth first by running the app again from the start for each
 // one. With Prune it uses sleep sets (Godefroid, 1996): after event a was explored at a node, a
 // sleeps in the subtrees of its siblings until an event that depends on a runs. Of every class
-// of equivalent schedules at least one still runs to the end.
+// of equivalent schedules at least one still runs to the end. The seed only changes the order in
+// which branches are tried.
 func exhaustive(ctx context.Context, r Runner, o Options) *Outcome {
 	t := newTracker(o)
 	var path []*node
+	rng := rand.New(rand.NewPCG(o.Seed, 0))
 	for t.more(ctx) {
 		depth, pruned := -1, false
 		res := r.Run(ctx, func(ev []engine.Event, prev *engine.Step) (int, error) {
@@ -40,7 +44,7 @@ func exhaustive(ctx context.Context, r Runner, o Options) *Outcome {
 				}
 				return n.pick, nil
 			}
-			n := &node{enabled: ev}
+			n := &node{enabled: ev, order: rng.Perm(len(ev))}
 			if o.Prune && depth > 0 {
 				p := path[depth-1]
 				for _, s := range append(append([]engine.Event{}, p.sleep...), p.done...) {
@@ -100,8 +104,8 @@ func (n *node) next() int {
 	for _, e := range n.sleep {
 		skip[e.Key()] = true
 	}
-	for i, e := range n.enabled {
-		if !skip[e.Key()] {
+	for _, i := range n.order {
+		if !skip[n.enabled[i].Key()] {
 			return i
 		}
 	}
