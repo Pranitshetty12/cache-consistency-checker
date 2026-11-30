@@ -97,6 +97,11 @@ type gate struct {
 func (g *gate) send(m msg) bool {
 	m.epoch = g.epoch
 	select {
+	case <-g.r.stop:
+		return false
+	default:
+	}
+	select {
 	case g.r.in <- m:
 		return true
 	case <-g.r.stop:
@@ -690,6 +695,11 @@ func (r *run) complete(l *lane, m msg) error {
 		r.cur.Event.Foot.End = true
 	}
 	if m.err != nil {
+		select {
+		case <-r.e.app.Done():
+			return fail(Error, "the app exited on its own: %v", r.e.app.Err())
+		case <-time.After(300 * time.Millisecond):
+		}
 		r.notes[fmt.Sprintf("request %s got no response", l.req.ID)] = true
 	}
 	good := m.err == nil && m.status >= 200 && m.status < 300
@@ -809,7 +819,13 @@ func (r *run) crash() error {
 
 // waitForWake is used when no event is possible but requests are unfinished.
 func (r *run) waitForWake() error {
-	m, ok := r.recv(2 * time.Duration(r.e.scn.Limits.BlockMS) * time.Millisecond)
+	wait := 2 * time.Duration(r.e.scn.Limits.BlockMS) * time.Millisecond
+	for _, l := range r.lanes {
+		if l.state == dbBlocked {
+			wait = max(wait, 3*time.Second) // Postgres looks for deadlocks after one second
+		}
+	}
+	m, ok := r.recv(wait)
 	if !ok {
 		var who []string
 		for _, l := range r.lanes {

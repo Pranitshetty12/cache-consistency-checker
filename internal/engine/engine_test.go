@@ -17,6 +17,9 @@ import (
 var binary string
 
 func TestMain(m *testing.M) {
+	if os.Getenv("CCC_CHILD") != "" {
+		childApp()
+	}
 	dir, err := os.MkdirTemp("", "ccc")
 	if err != nil {
 		panic(err)
