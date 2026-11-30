@@ -365,6 +365,7 @@ func TestDependentIsConservative(t *testing.T) {
 		"end and version":   {ev("a", engine.Foot{End: true}), ev("b", engine.Foot{Ver: true}), true},
 		"start and version": {ev("a", engine.Foot{Start: true}), ev("b", engine.Foot{Ver: true}), true},
 		"global":            {a, engine.Event{Kind: engine.Crash, Foot: engine.Foot{Global: true}}, true},
+		"fault and end":     {engine.Event{Kind: engine.Expire, Text: "z"}, ev("b", engine.Foot{End: true}), true},
 		"two faults":        {engine.Event{Kind: engine.Expire, Text: "a"}, engine.Event{Kind: engine.Expire, Text: "b"}, true},
 	} {
 		if engine.Dependent(c.x, c.y) != c.dep || engine.Dependent(c.y, c.x) != c.dep {

@@ -85,6 +85,9 @@ func Dependent(a, b Event) bool {
 		return true
 	}
 	f, g := a.Foot, b.Foot
+	if a.Fault() && g.End || b.Fault() && f.End {
+		return true // the run ends with the last request, so ending one can rule out a fault
+	}
 	if f.Start && g.End || f.End && g.Start || (f.Start || f.End) && g.Ver || (g.Start || g.End) && f.Ver {
 		return true
 	}
