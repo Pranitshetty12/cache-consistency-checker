@@ -1,0 +1,39 @@
+# Measurements. Started by hand, because they use many minutes.
+name: eval
+on:
+  workflow_dispatch:
+    inputs:
+      set: { description: dev or heldout, default: dev }
+      runs: { description: Run budget, default: "100" }
+      time: { description: Time budget, default: 2s }
+      reps: { description: Repetitions, default: "20" }
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { shard: [0, 1, 2, 3] }
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env: { POSTGRES_USER: ccc, POSTGRES_PASSWORD: ccc-local-only, POSTGRES_DB: ccc }
+        ports: ["127.0.0.1:55432:5432"]
+        options: --health-cmd "pg_isready -U ccc" --health-interval 2s --health-retries 30
+      redis:
+        image: redis:8.8.4-alpine
+        ports: ["127.0.0.1:56379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go build -o bin/ ./cmd/...
+      - name: Measure
+        env: { SET: "${{ inputs.set }}", RUNS: "${{ inputs.runs }}", TIME: "${{ inputs.time }}", REPS: "${{ inputs.reps }}" }
+        run: bin/ccc eval -set "$SET" -shard ${{ matrix.shard }}/4 -runs "$RUNS" -time "$TIME" -reps "$REPS" -out "$SET-${{ matrix.shard }}.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "raw-${{ inputs.set }}-${{ matrix.shard }}", path: "*.jsonl", retention-days: 30 }

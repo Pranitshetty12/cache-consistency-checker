@@ -50,8 +50,10 @@ jobs:
       - name: Start everything with the documented command
         run: docker compose up --build -d --wait --wait-timeout 600
       - name: Every published port is on loopback
-        run: test -z "$(docker compose ps --format '{{.Ports}}' | tr ',' '
-' | grep -- '->' | grep -v '127.0.0.1')"
+        run: |
+          docker compose ps --format '{{.Ports}}' | tr ',' '
+' | grep -- '->' > ports.txt
+          cat ports.txt; ! grep -v '127.0.0.1' ports.txt
       - name: Browser tests
         working-directory: web
         run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npx playwright test
@@ -60,6 +62,39 @@ jobs:
         with: { name: dashboard, path: web/test-results, retention-days: 5 }
       - if: failure()
         run: docker compose logs --tail 40 app
+  action-example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go build -o corpusapp ./cmd/corpusapp
+      - name: The buggy app must fail
+        id: buggy
+        continue-on-error: true
+        uses: ./
+        with:
+          scenario: corpus/scenarios/stale_fill.yaml
+          app: |
+            ./corpusapp
+            -app
+            stale_fill
+            -variant
+            buggy
+          reuse-app: "true"
+      - run: test "${{ steps.buggy.outcome }}" = failure
+      - name: The fixed app must pass
+        uses: ./
+        with:
+          scenario: corpus/scenarios/stale_fill.yaml
+          app: |
+            ./corpusapp
+            -app
+            stale_fill
+            -variant
+            fixed
+          reuse-app: "true"
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
