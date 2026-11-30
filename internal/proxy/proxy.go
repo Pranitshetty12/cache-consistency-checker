@@ -41,6 +41,7 @@ type Op struct {
 	RedisWrite bool
 	InTx       bool // the Postgres connection was inside a transaction before this
 	PID        int  // Postgres backend
+	Snapshot   bool // the transaction is above READ COMMITTED
 	Nondet     string
 	// Probe may be set by the gate on a commit: it runs inside the transaction just before the
 	// commit and its single row is stored in Probed, by column position.

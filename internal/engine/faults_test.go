@@ -186,7 +186,11 @@ func versions(res *engine.Result) (out []string) {
 
 func TestUncontrolledBehaviourIsReported(t *testing.T) {
 	want(t, run(child(t, "", "a /background")), engine.NotControlled, "no request was allowed to run")
-	want(t, run(child(t, "", "a /parallel")), engine.NotControlled, "")
+	par := script()
+	want(t, child(t, "", "a /parallel").Run(context.Background(), func(ev []engine.Event, p *engine.Step) (int, error) {
+		time.Sleep(100 * time.Millisecond)
+		return par(ev, p)
+	}), engine.NotControlled, "parallel work inside one request")
 	e := child(t, "", "a /timer", "b /set?v=v0")
 	slow := script("start a#0")
 	res := e.Run(context.Background(), func(ev []engine.Event, p *engine.Step) (int, error) {

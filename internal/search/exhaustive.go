@@ -61,9 +61,13 @@ func exhaustive(ctx context.Context, r Runner, o Options) *Outcome {
 			path = append(path, n)
 			return n.pick, nil
 		})
-		if pruned && (res.Status == engine.OK || res.Status == engine.Violated) {
+		if pruned && res.Status == engine.OK {
 			t.out.Pruned++
 		} else if t.done(res) {
+			return t.finish()
+		}
+		if len(res.Steps) < len(path) {
+			t.out.Bad = &engine.Result{Status: engine.Diverged, Detail: "repeating the same choices gave a shorter run", Steps: res.Steps}
 			return t.finish()
 		}
 		// Back up to the deepest node with something left to explore.

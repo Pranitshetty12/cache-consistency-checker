@@ -369,7 +369,7 @@ func exec2(exec func() (Reply, error), c *pgConn, b *pgBound) func() (Reply, err
 
 func (c *pgConn) op(b *pgBound) *Op {
 	in := b.stmt.info
-	op := &Op{Verb: in.Verb, InTx: c.inTx, PID: c.pid, Nondet: in.Nondet, Text: strings.Join(strings.Fields(b.stmt.sql), " ")}
+	op := &Op{Verb: in.Verb, InTx: c.inTx, PID: c.pid, Snapshot: c.strict, Nondet: in.Nondet, Text: strings.Join(strings.Fields(b.stmt.sql), " ")}
 	for i, p := range b.params {
 		if i == 0 {
 			op.Text += " ["

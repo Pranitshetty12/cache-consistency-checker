@@ -19,6 +19,9 @@ import (
 // probeTail is how long the determinism probe watches for stray operations.
 const probeTail = 250 * time.Millisecond
 
+// probePause is how long the first probe run waits before each choice.
+const probePause = 20 * time.Millisecond
+
 // Options configure a check.
 type Options struct {
 	Strategy   string
@@ -152,7 +155,13 @@ func probe(ctx context.Context, e *engine.Engine) *engine.Result {
 	defer e.SetTail(0)
 	var first *engine.Result
 	for i := 0; i < 2; i++ {
-		res := e.Run(ctx, search.Guided(nil))
+		plain := search.Guided(nil)
+		res := e.Run(ctx, func(ev []engine.Event, prev *engine.Step) (int, error) {
+			if i == 0 { // give parallel work inside one request time to show itself
+				time.Sleep(probePause)
+			}
+			return plain(ev, prev)
+		})
 		if res.Status != engine.OK && res.Status != engine.Violated {
 			return res
 		}
@@ -335,4 +344,15 @@ func Replay(ctx context.Context, cfg engine.Config, t *report.Trace, n int) (rep
 		}
 	}
 	return verdict, detail, r
+}
+
+// ShrinkFinding opens a fresh engine, shrinks a saved trace and stores the result in f.
+func ShrinkFinding(ctx context.Context, cfg engine.Config, t *report.Trace, f *report.Finding, runs int) error {
+	e, err := engine.New(ctx, cfg, t.Scenario)
+	if err != nil {
+		return err
+	}
+	defer e.Close()
+	e.SetReuse(false)
+	return shrinkInto(ctx, e, t.Scenario, Options{ShrinkRuns: runs}.Defaults(), f, t.Steps, t.Violation)
 }

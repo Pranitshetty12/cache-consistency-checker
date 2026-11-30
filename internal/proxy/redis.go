@@ -1,6 +1,8 @@
 package proxy
 
 import (
+	"crypto/sha1"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -21,11 +23,12 @@ type RedisProxy struct {
 	db     int
 	mu     sync.Mutex
 	ttl    map[string]bool
+	known  map[string]bool // SHA-1 of scripts that passed the check
 }
 
 // NewRedis starts a Redis proxy on listen in front of server, using database db.
 func NewRedis(listen, server string, db int) (*RedisProxy, error) {
-	p := &RedisProxy{server: server, db: db, ttl: map[string]bool{}}
+	p := &RedisProxy{server: server, db: db, ttl: map[string]bool{}, known: map[string]bool{}}
 	return p, p.start(Redis, listen, p.handle)
 }
 
@@ -77,6 +80,8 @@ type redisCmd struct {
 	// onlyIfOK: effects apply only when the reply is not nil, zero or an error.
 	onlyIfOK bool
 	script   bool
+	body     string // of a script to remember once it passed the check
+	sha      string // of an EVALSHA
 }
 
 type keySpec struct {
@@ -153,11 +158,11 @@ func classifyRedis(args [][]byte) (redisCmd, error) {
 		c.local = []byte("+OK\r\n")
 		return c, nil
 	case "SCRIPT":
-		if up(1) != "LOAD" {
+		if up(1) != "LOAD" || len(args) != 3 {
 			return c, unsup("SCRIPT %s", up(1))
 		}
-		c.pass = true
-		return c, nil
+		c.pass, c.body = true, string(args[2])
+		return c, checkScript(c.body)
 	case "MULTI", "DISCARD", "UNWATCH":
 		c.pass = true
 		return c, nil
@@ -195,7 +200,12 @@ func classifyRedis(args [][]byte) (redisCmd, error) {
 			c.writes = append(c.writes, string(k))
 		}
 		c.script = true
-		return c, nil
+		if c.verb == "EVALSHA" {
+			c.sha = strings.ToLower(string(args[1]))
+			return c, nil
+		}
+		c.body = string(args[1])
+		return c, checkScript(c.body)
 	}
 	spec, ok := redisCommands[c.verb]
 	if !ok {
@@ -360,6 +370,15 @@ func (c *redisConn) one(args [][]byte) bool {
 		c.send(resp.ErrorReply("ERR ccc: " + err.Error()))
 		return false
 	}
+	c.mu.Lock()
+	if cmd.body != "" {
+		sum := sha1.Sum([]byte(cmd.body))
+		c.known[hex.EncodeToString(sum[:])] = true
+	}
+	if cmd.sha != "" && !c.known[cmd.sha] {
+		cmd.local = resp.ErrorReply("NOSCRIPT No matching script. Please use EVAL.")
+	}
+	c.mu.Unlock()
 	if cmd.local != nil {
 		return c.send(cmd.local)
 	}
